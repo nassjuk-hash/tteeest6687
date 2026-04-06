@@ -239,28 +239,8 @@ export default function CourseDetailPage() {
     }).then(r => r.json()).then(d => setEnrolled(d.enrolled)).catch(() => {});
   }, [isAuthenticated, token, courseId]);
 
-  const handleEnroll = async () => {
-    if (!isAuthenticated) {
-      setLocation(`/login?redirect=/courses/${courseId}`);
-      return;
-    }
-    setEnrolling(true);
-    setEnrollMsg(null);
-    try {
-      const r = await fetch("/api/auth/student/enroll-course", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ courseId }),
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error || "فشل التسجيل");
-      setEnrolled(true);
-      setEnrollMsg({ type: "success", text: "تم التسجيل بنجاح! مرحباً بك في الكورس." });
-    } catch (err: any) {
-      setEnrollMsg({ type: "error", text: err.message });
-    } finally {
-      setEnrolling(false);
-    }
+  const handleEnroll = () => {
+    setLocation(`/courses/${courseId}/enroll`);
   };
 
   if (loading) {

@@ -5,7 +5,7 @@ import {
   Shield, Clock, Award, HeartPulse, BookOpen, Quote, ArrowLeft,
   GraduationCap, CalendarCheck, UserPlus, Microscope, Brain,
   Stethoscope, Activity, BarChart3, FileText, Globe, Zap,
-  Building2, ChevronDown
+  Building2, ChevronDown, TrendingUp
 } from "lucide-react";
 import { useGetPublicStats, useGetTopTutors } from "@workspace/api-client-react";
 import { Navbar } from "@/components/Navbar";
@@ -370,9 +370,24 @@ export default function HomePage() {
                 </span>
               </h1>
 
-              <p className="text-white/65 text-lg md:text-xl leading-relaxed mb-10 max-w-xl">
+              <p className="text-white/65 text-lg md:text-xl leading-relaxed mb-6 max-w-xl">
                 منصة رقمية دولية متكاملة لإدارة وتطوير وتحليل ودعم مجالات المسؤولية الطبية والمهنية في القطاع الصحي بدول غرب آسيا.
               </p>
+
+              {/* Impact tagline */}
+              <div className="rounded-xl p-4 mb-8 max-w-xl text-right"
+                style={{ background: "rgba(245,166,35,0.1)", border: "1px solid rgba(245,166,35,0.25)" }}>
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"
+                    style={{ background: "rgba(245,166,35,0.2)" }}>
+                    <TrendingUp className="w-4 h-4 text-[#F5A623]" />
+                  </div>
+                  <p className="text-white/90 text-sm leading-relaxed">
+                    <span className="font-black text-[#F5A623] text-base">WACML تقلل مخاطر الأخطاء الطبية بنسبة ٣٠٪</span>
+                    {" "}قابلة للقياس من خلال تحليل بيانات المطالبات والتدريب المبني على المخاطر الفعلية.
+                  </p>
+                </div>
+              </div>
 
               {/* Search */}
               <form onSubmit={handleSearch} className="flex gap-3 mb-10 max-w-lg">

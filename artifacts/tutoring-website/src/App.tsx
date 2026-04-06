@@ -48,6 +48,7 @@ import CoursesPage from "@/pages/courses";
 import CourseDetailPage from "@/pages/course-detail";
 import CourseEnrollPage from "@/pages/course-enroll";
 import CourseLearnPage from "@/pages/course-learn";
+import AnnualReportPage from "@/pages/annual-report";
 import ChatWidget from "@/components/ChatWidget";
 
 const queryClient = new QueryClient({
@@ -141,6 +142,7 @@ function Router() {
       <Route path="/trial-booking" component={TrialBookingPage} />
       <Route path="/trial-status" component={TrialStatusPage} />
       <Route path="/become-tutor" component={BecomeTutorPage} />
+      <Route path="/annual-report" component={AnnualReportPage} />
       <Route path="/contact" component={ContactPage} />
       <Route path="/library" component={LibraryPage} />
       <Route path="/courses" component={CoursesPage} />

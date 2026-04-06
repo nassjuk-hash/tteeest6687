@@ -27,6 +27,7 @@ import PaymentsPage from "@/pages/dashboard/payments";
 
 import SubjectsPage from "@/pages/subjects";
 import PackagesPage from "@/pages/packages";
+import PackageCheckoutPage from "@/pages/package-checkout";
 import BecomeTutorPage from "@/pages/become-tutor";
 import TrialBookingPage from "@/pages/trial-booking";
 import TutorLoginPage from "@/pages/tutor/login";
@@ -135,6 +136,7 @@ function Router() {
       </Route>
 
       <Route path="/subjects" component={SubjectsPage} />
+      <Route path="/packages/:id/checkout" component={PackageCheckoutPage} />
       <Route path="/packages" component={PackagesPage} />
       <Route path="/trial-booking" component={TrialBookingPage} />
       <Route path="/trial-status" component={TrialStatusPage} />

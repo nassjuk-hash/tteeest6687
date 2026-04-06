@@ -686,6 +686,50 @@ router.get("/auth/student/my-packages", requireStudent, async (req, res): Promis
 });
 
 /* ─────────────────────────────────────────────
+   PURCHASE PACKAGE
+───────────────────────────────────────────── */
+router.post("/auth/student/purchase-package", requireStudent, async (req, res): Promise<void> => {
+  const student = (req as any).student as typeof studentsTable.$inferSelect;
+  const { packageId } = req.body;
+  if (!packageId || isNaN(parseInt(packageId))) {
+    res.status(400).json({ error: "معرف الباقة غير صحيح" });
+    return;
+  }
+  try {
+    const [pkg] = await db.select().from(packagesTable).where(eq(packagesTable.id, parseInt(packageId))).limit(1);
+    if (!pkg) { res.status(404).json({ error: "الباقة غير موجودة" }); return; }
+
+    const expiresAt = pkg.validityDays > 0
+      ? new Date(Date.now() + pkg.validityDays * 24 * 60 * 60 * 1000)
+      : null;
+
+    const [sp] = await db.insert(studentPackagesTable).values({
+      studentId: student.id,
+      packageId: pkg.id,
+      packageName: pkg.name,
+      remainingSessions: pkg.sessions,
+      totalSessions: pkg.sessions,
+      purchasedAt: new Date(),
+      expiresAt,
+      isActive: false,
+    }).returning();
+
+    res.json({
+      success: true,
+      subscriptionId: sp.id,
+      packageName: pkg.name,
+      price: parseFloat(String(pkg.price)),
+      sessions: pkg.sessions,
+      validityDays: pkg.validityDays,
+      message: "تم استلام طلب الاشتراك. سيتم تفعيل العضوية بعد التحقق من الدفع.",
+    });
+  } catch (err) {
+    console.error("purchase-package error:", err);
+    res.status(500).json({ error: "فشل إتمام الاشتراك" });
+  }
+});
+
+/* ─────────────────────────────────────────────
    MEMBER DASHBOARD: MY COURSES
 ───────────────────────────────────────────── */
 router.get("/auth/student/my-courses", requireStudent, async (req, res): Promise<void> => {

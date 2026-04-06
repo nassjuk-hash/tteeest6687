@@ -31,6 +31,7 @@ import {
   Tag,
   UserCheck,
   Layers,
+  Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSettings } from "@/contexts/SettingsContext";
@@ -58,11 +59,12 @@ const navigation = [
   { name: "الرسائل",                 href: "/messages",       icon: MessageSquare,   badge: "messages" },
   { name: "الإشعارات",               href: "/notifications",  icon: Bell,            badge: "notifications" },
   { name: "تذاكر الدعم",            href: "/support",        icon: Ticket,          badge: "support" },
+  { name: "شركات التأمين",           href: "/insurance",      icon: Building2,       badge: null },
 ];
 
 const bookingsSubNav = [
-  { name: "التقويم",         href: "/bookings/calendar", icon: Calendar },
-  { name: "قائمة الجلسات",   href: "/bookings",          icon: List },
+  { name: "تقويم المواعيد",   href: "/bookings/calendar", icon: Calendar },
+  { name: "قائمة المواعيد",   href: "/bookings",          icon: List },
 ];
 
 const financeSubNav = [
@@ -270,7 +272,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
 
         <CollapseGroup
           icon={CalendarDays}
-          label="الجلسات والبرامج"
+          label="المواعيد الطبية"
           isActive={isBookingsActive}
           isOpen={bookingsOpen}
           onToggle={() => setBookingsOpen((p) => !p)}

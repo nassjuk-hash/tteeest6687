@@ -135,7 +135,7 @@ export default function Dashboard() {
 
   const statCards = [
     {
-      title: "إجمالي المدرسين",
+      title: "الخبراء الطبيون",
       value: stats?.totalTutors,
       icon: GraduationCap,
       change: 12,
@@ -147,7 +147,7 @@ export default function Dashboard() {
       ringClass: "ring-violet-200",
     },
     {
-      title: "إجمالي الطلاب",
+      title: "إجمالي الأعضاء",
       value: stats?.totalStudents,
       icon: Users,
       change: 8,
@@ -159,7 +159,7 @@ export default function Dashboard() {
       ringClass: "ring-sky-200",
     },
     {
-      title: "الحجوزات النشطة",
+      title: "المواعيد النشطة",
       value: stats?.activeBookings,
       icon: CalendarCheck,
       change: 5,
@@ -239,9 +239,9 @@ export default function Dashboard() {
           {/* Mini KPI strip — staggered entrance + animated counters */}
           <div className="relative mt-5 grid grid-cols-3 gap-3">
             {[
-              { label: "المدرسين",     animVal: animTutors,   loading: statsLoading, accent: "border-indigo-500/40",  delay: "anim-delay-300" },
-              { label: "الطلاب",       animVal: animStudents, loading: statsLoading, accent: "border-cyan-500/40",    delay: "anim-delay-400" },
-              { label: "حجوزات نشطة", animVal: animBookings, loading: statsLoading, accent: "border-violet-500/40",  delay: "anim-delay-500" },
+              { label: "الخبراء الطبيون",  animVal: animTutors,   loading: statsLoading, accent: "border-indigo-500/40",  delay: "anim-delay-300" },
+              { label: "الأعضاء",        animVal: animStudents, loading: statsLoading, accent: "border-cyan-500/40",    delay: "anim-delay-400" },
+              { label: "مواعيد نشطة",   animVal: animBookings, loading: statsLoading, accent: "border-violet-500/40",  delay: "anim-delay-500" },
             ].map((s) => (
               <div key={s.label}
                 className={cn("anim-fade-up rounded-xl bg-white/5 backdrop-blur-sm border px-4 py-3 text-center", s.accent, s.delay)}>
@@ -271,8 +271,8 @@ export default function Dashboard() {
           <div className="lg:col-span-3 rounded-2xl bg-card border border-border/60 shadow-sm overflow-hidden">
             <div className="px-5 pt-5 pb-3 flex items-start justify-between">
               <div>
-                <h3 className="text-sm font-semibold">حجوزات الأسبوع</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">إجمالي الحجوزات اليومية</p>
+                <h3 className="text-sm font-semibold">مواعيد الأسبوع</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">إجمالي المواعيد الطبية اليومية</p>
               </div>
               <span className="flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2.5 py-1 text-[11px] font-semibold">
                 <TrendingUp className="w-3 h-3" />
@@ -298,7 +298,7 @@ export default function Dashboard() {
                       contentStyle={{ borderRadius: "12px", border: "1px solid hsl(var(--border))", backgroundColor: "hsl(var(--background))", fontSize: "12px", boxShadow: "0 4px 20px rgba(0,0,0,0.08)" }}
                       labelStyle={{ fontWeight: 700 }}
                     />
-                    <Area type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2.5} fill="url(#bkGrad)" dot={{ r: 3.5, fill: "hsl(var(--primary))", strokeWidth: 0 }} activeDot={{ r: 5.5, strokeWidth: 0 }} name="الحجوزات" />
+                    <Area type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2.5} fill="url(#bkGrad)" dot={{ r: 3.5, fill: "hsl(var(--primary))", strokeWidth: 0 }} activeDot={{ r: 5.5, strokeWidth: 0 }} name="المواعيد" />
                   </AreaChart>
                 </ResponsiveContainer>
               )}
@@ -350,8 +350,8 @@ export default function Dashboard() {
           <div className="lg:col-span-3 rounded-2xl bg-card border border-border/60 shadow-sm">
             <div className="px-5 pt-5 pb-4 flex items-center justify-between border-b border-border/40">
               <div>
-                <h3 className="text-sm font-semibold">أفضل المدرسين</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">بناءً على إجمالي الحجوزات</p>
+                <h3 className="text-sm font-semibold">أفضل الخبراء الطبيين</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">بناءً على إجمالي المواعيد</p>
               </div>
               <span className="text-[11px] text-muted-foreground bg-muted px-2.5 py-1 rounded-full">
                 أفضل {topTutors?.length ?? "—"}
@@ -389,7 +389,7 @@ export default function Dashboard() {
                       <div className="flex-1 min-w-0 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-sm font-semibold truncate">{tutor.name}</p>
-                          <span className="text-xs text-muted-foreground shrink-0">{tutor.totalBookings} حجز</span>
+                          <span className="text-xs text-muted-foreground shrink-0">{tutor.totalBookings} موعد</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
@@ -415,8 +415,8 @@ export default function Dashboard() {
           <div className="lg:col-span-2 rounded-2xl bg-card border border-border/60 shadow-sm flex flex-col">
             <div className="px-5 pt-5 pb-4 flex items-center justify-between border-b border-border/40">
               <div>
-                <h3 className="text-sm font-semibold">آخر الحجوزات</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">أحدث الحجوزات المسجلة</p>
+                <h3 className="text-sm font-semibold">آخر المواعيد</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">أحدث المواعيد الطبية المسجلة</p>
               </div>
               <BookOpen className="w-4 h-4 text-muted-foreground/50" />
             </div>
@@ -452,7 +452,7 @@ export default function Dashboard() {
                   <div className="w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center mb-3">
                     <BookOpen className="w-5 h-5 text-muted-foreground/40" />
                   </div>
-                  <p className="text-sm text-muted-foreground">لا توجد حجوزات حديثة</p>
+                  <p className="text-sm text-muted-foreground">لا توجد مواعيد حديثة</p>
                 </div>
               )}
             </div>

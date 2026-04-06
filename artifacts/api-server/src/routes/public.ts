@@ -74,6 +74,8 @@ router.get("/public/packages", async (_req, res): Promise<void> => {
     description: p.description ?? null,
     features: (p.features as { text: string; included: boolean }[]) ?? [],
     sortOrder: p.sortOrder,
+    permissions: (p.permissions as string[]) ?? [],
+    allowedCourseIds: (p.allowedCourseIds as number[]) ?? [],
   })));
 });
 

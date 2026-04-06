@@ -12,7 +12,7 @@ import {
   Edit, Trash2, Plus, CheckCircle, XCircle, Package, X, Layers,
   Eye, EyeOff, Star, Zap, Shield, Crown, Sparkles, Clock, CalendarDays,
   BookOpen, Video, FlaskConical, Award, Brain, Stethoscope, Activity,
-  Users, Lock, Unlock, ChevronRight,
+  Users, Lock, Unlock, ChevronRight, GraduationCap, Search,
 } from "lucide-react";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -25,7 +25,9 @@ interface Pkg {
   packageType: string; isActive: boolean; description: string | null;
   features: PackageFeature[]; sortOrder: number; createdAt: string;
   permissions?: string[];
+  allowedCourseIds?: number[];
 }
+interface CourseOption { id: number; title: string; level: string; status: string; }
 
 const ALL_PERMISSIONS = [
   { key: "cme_courses",      label: "كورسات CME المعتمدة",     icon: BookOpen,     color: "blue" },
@@ -87,13 +89,23 @@ const DEFAULT_FORM: Omit<Pkg, "id" | "createdAt"> = {
   name: "", sessions: 1, price: 0, originalPrice: null,
   sessionDuration: "30-45", validityDays: 30, packageType: "general",
   isActive: true, description: null, features: [], sortOrder: 0,
-  permissions: [],
+  permissions: [], allowedCourseIds: [],
 };
 
 type DialogTab = "basic" | "features" | "permissions";
 
+async function fetchCourses(): Promise<CourseOption[]> {
+  const res = await fetch(`${API_BASE}/courses`);
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.courses ?? data ?? []).map((c: any) => ({
+    id: c.id, title: c.title, level: c.level ?? "", status: c.status ?? "published",
+  }));
+}
+
 export default function Packages() {
   const { data: packages, isLoading } = useQuery({ queryKey: ["packages"], queryFn: fetchPackages });
+  const { data: allCourses = [] } = useQuery({ queryKey: ["courses-for-packages"], queryFn: fetchCourses });
   const queryClient = useQueryClient();
   const { formatCurrency, currencySymbol } = useSettings();
   const [open, setOpen] = useState(false);
@@ -101,6 +113,7 @@ export default function Packages() {
   const [form, setForm] = useState<Omit<Pkg, "id" | "createdAt">>(DEFAULT_FORM);
   const [newFeatureText, setNewFeatureText] = useState("");
   const [activeTab, setActiveTab] = useState<DialogTab>("basic");
+  const [courseSearch, setCourseSearch] = useState("");
 
   const saveMutation = useMutation({
     mutationFn: savePackage,
@@ -111,7 +124,6 @@ export default function Packages() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["packages"] })
   });
 
-  function openNew() { setEditingPkg(null); setForm(DEFAULT_FORM); setNewFeatureText(""); setActiveTab("basic"); setOpen(true); }
   function openEdit(pkg: Pkg) {
     setEditingPkg(pkg);
     setForm({
@@ -121,9 +133,11 @@ export default function Packages() {
       isActive: pkg.isActive, description: pkg.description,
       features: [...pkg.features], sortOrder: pkg.sortOrder,
       permissions: [...(pkg.permissions ?? [])],
+      allowedCourseIds: [...(pkg.allowedCourseIds ?? [])],
     });
-    setNewFeatureText(""); setActiveTab("basic"); setOpen(true);
+    setCourseSearch(""); setNewFeatureText(""); setActiveTab("basic"); setOpen(true);
   }
+  function openNew() { setEditingPkg(null); setForm(DEFAULT_FORM); setNewFeatureText(""); setCourseSearch(""); setActiveTab("basic"); setOpen(true); }
   function handleSave() { saveMutation.mutate({ ...form, ...(editingPkg ? { id: editingPkg.id } : {}) } as any); }
   function addFeature() { const t = newFeatureText.trim(); if (!t) return; setForm(f => ({ ...f, features: [...f.features, { text: t, included: true }] })); setNewFeatureText(""); }
   function removeFeature(i: number) { setForm(f => ({ ...f, features: f.features.filter((_, idx) => idx !== i) })); }
@@ -134,6 +148,14 @@ export default function Packages() {
       permissions: f.permissions?.includes(key)
         ? f.permissions.filter(k => k !== key)
         : [...(f.permissions ?? []), key],
+    }));
+  }
+  function toggleCourse(courseId: number) {
+    setForm(f => ({
+      ...f,
+      allowedCourseIds: (f.allowedCourseIds ?? []).includes(courseId)
+        ? (f.allowedCourseIds ?? []).filter(id => id !== courseId)
+        : [...(f.allowedCourseIds ?? []), courseId],
     }));
   }
 
@@ -573,53 +595,120 @@ export default function Packages() {
 
             {/* ── Tab: Permissions ── */}
             {activeTab === "permissions" && (
-              <div className="space-y-4">
-                <div className="bg-[#0B2447]/5 border border-[#0B2447]/10 rounded-2xl p-4">
-                  <p className="text-sm font-semibold text-[#0B2447] flex items-center gap-2 mb-1">
+              <div className="space-y-5">
+
+                {/* General permissions */}
+                <div>
+                  <div className="flex items-center gap-2 mb-3">
                     <Shield className="w-4 h-4 text-[#19A7CE]" />
-                    إعداد صلاحيات الخطة
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    حدد ما يمكن لأعضاء هذه الخطة الوصول إليه. تُستخدم هذه الصلاحيات للتحكم في الكورسات والمحتوى المتاح.
-                  </p>
+                    <p className="text-sm font-bold text-[#0B2447]">صلاحيات عامة</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {ALL_PERMISSIONS.map(perm => {
+                      const PermIcon = perm.icon;
+                      const isSelected = form.permissions?.includes(perm.key);
+                      return (
+                        <button key={perm.key} onClick={() => togglePermission(perm.key)}
+                          className={cn(
+                            "flex items-center gap-3 p-3.5 rounded-2xl border-2 text-right transition-all duration-150",
+                            isSelected
+                              ? "border-[#19A7CE] bg-[#19A7CE]/8 shadow-sm shadow-[#19A7CE]/10"
+                              : "border-slate-100 bg-slate-50/50 hover:border-slate-200 hover:bg-slate-50"
+                          )}>
+                          <div className={cn(
+                            "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all",
+                            isSelected ? "bg-[#19A7CE] shadow-md shadow-[#19A7CE]/20" : "bg-white border border-slate-100"
+                          )}>
+                            <PermIcon className={cn("w-4 h-4", isSelected ? "text-white" : "text-slate-400")} />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className={cn("text-xs font-semibold leading-tight", isSelected ? "text-[#0B2447]" : "text-slate-600")}>
+                              {perm.label}
+                            </p>
+                          </div>
+                          {isSelected && <CheckCircle className="w-4 h-4 text-[#19A7CE] shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
-                  {ALL_PERMISSIONS.map(perm => {
-                    const PermIcon = perm.icon;
-                    const isSelected = form.permissions?.includes(perm.key);
-                    return (
-                      <button key={perm.key} onClick={() => togglePermission(perm.key)}
-                        className={cn(
-                          "flex items-center gap-3 p-3.5 rounded-2xl border-2 text-right transition-all duration-150",
-                          isSelected
-                            ? "border-[#19A7CE] bg-[#19A7CE]/8 shadow-sm shadow-[#19A7CE]/10"
-                            : "border-slate-100 bg-slate-50/50 hover:border-slate-200 hover:bg-slate-50"
-                        )}>
-                        <div className={cn(
-                          "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all",
-                          isSelected ? "bg-[#19A7CE] shadow-md shadow-[#19A7CE]/20" : "bg-white border border-slate-100"
-                        )}>
-                          <PermIcon className={cn("w-4 h-4", isSelected ? "text-white" : "text-slate-400")} />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className={cn("text-xs font-semibold leading-tight", isSelected ? "text-[#0B2447]" : "text-slate-600")}>
-                            {perm.label}
-                          </p>
-                        </div>
-                        {isSelected && (
-                          <CheckCircle className="w-4 h-4 text-[#19A7CE] shrink-0" />
-                        )}
-                      </button>
-                    );
-                  })}
+                {/* Divider */}
+                <div className="border-t border-dashed border-slate-200" />
+
+                {/* Specific courses access */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <GraduationCap className="w-4 h-4 text-[#F5A623]" />
+                      <p className="text-sm font-bold text-[#0B2447]">كورسات محددة</p>
+                    </div>
+                    {(form.allowedCourseIds ?? []).length > 0 && (
+                      <span className="text-xs font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">
+                        {form.allowedCourseIds?.length} كورس مختار
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 mb-3">
+                    اختر الكورسات التي يحق لأصحاب هذه الباقة الوصول إليها. إذا لم تختر أي كورس، تسري الصلاحيات العامة أعلاه فقط.
+                  </p>
+
+                  {/* Search */}
+                  <div className="relative mb-3">
+                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <input
+                      value={courseSearch}
+                      onChange={e => setCourseSearch(e.target.value)}
+                      placeholder="بحث عن كورس..."
+                      className="w-full pr-9 pl-3 py-2.5 text-sm border border-slate-200 rounded-xl outline-none focus:border-[#19A7CE] bg-slate-50"
+                    />
+                  </div>
+
+                  {/* Course list */}
+                  <div className="max-h-52 overflow-y-auto space-y-1.5 border border-slate-100 rounded-2xl p-2 bg-slate-50/50">
+                    {allCourses.length === 0 ? (
+                      <p className="text-xs text-slate-400 text-center py-6">لا توجد كورسات منشورة بعد</p>
+                    ) : allCourses
+                      .filter(c => c.title.toLowerCase().includes(courseSearch.toLowerCase()))
+                      .map(course => {
+                        const isSel = (form.allowedCourseIds ?? []).includes(course.id);
+                        return (
+                          <button key={course.id} onClick={() => toggleCourse(course.id)}
+                            className={cn(
+                              "w-full flex items-center gap-3 p-2.5 rounded-xl border text-right transition-all",
+                              isSel
+                                ? "border-[#F5A623] bg-amber-50/80 shadow-sm"
+                                : "border-transparent hover:border-slate-200 hover:bg-white"
+                            )}>
+                            <div className={cn(
+                              "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
+                              isSel ? "bg-[#F5A623]" : "bg-slate-200"
+                            )}>
+                              <GraduationCap className={cn("w-3.5 h-3.5", isSel ? "text-white" : "text-slate-500")} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className={cn("text-xs font-semibold truncate", isSel ? "text-[#0B2447]" : "text-slate-600")}>
+                                {course.title}
+                              </p>
+                              {course.level && (
+                                <p className="text-[10px] text-slate-400">{course.level}</p>
+                              )}
+                            </div>
+                            {isSel && <CheckCircle className="w-4 h-4 text-[#F5A623] shrink-0" />}
+                          </button>
+                        );
+                      })
+                    }
+                  </div>
                 </div>
 
-                {(form.permissions ?? []).length > 0 && (
+                {/* Summary */}
+                {((form.permissions ?? []).length > 0 || (form.allowedCourseIds ?? []).length > 0) && (
                   <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-3.5 flex items-center gap-3">
                     <Unlock className="w-5 h-5 text-emerald-500 shrink-0" />
                     <p className="text-sm text-emerald-700 font-medium">
-                      {form.permissions?.length} صلاحية مختارة لهذه الخطة
+                      {(form.permissions ?? []).length} صلاحية عامة
+                      {(form.allowedCourseIds ?? []).length > 0 && ` · ${form.allowedCourseIds?.length} كورس محدد`}
                     </p>
                   </div>
                 )}

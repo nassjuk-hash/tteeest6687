@@ -5,7 +5,7 @@ import {
   BookOpen, Video, Download, Award, ShieldCheck, Clock, Users, Star,
   Loader2, AlertCircle, ChevronRight, PartyPopper, Sparkles, Play,
   CreditCard, Building2, Banknote, CheckCircle2, User, Mail, Phone,
-  FileText, Layers, Zap,
+  FileText, Layers, Zap, Package,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlatformSettings } from "@/contexts/SettingsContext";
@@ -485,12 +485,29 @@ function ReviewStep({
         </ul>
       </div>
 
-      {error && (
+      {error === "__requires_package__" ? (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+          <div className="flex items-start gap-3">
+            <Lock className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold text-amber-800 text-sm mb-1">هذا الكورس يحتاج اشتراك</p>
+              <p className="text-xs text-amber-700 mb-3">
+                ليس لديك باقة نشطة تتضمن الوصول لهذا الكورس. اشترك في إحدى الباقات لفتح الوصول.
+              </p>
+              <a href="/packages"
+                className="inline-flex items-center gap-1.5 text-xs font-bold bg-amber-600 text-white px-3 py-1.5 rounded-lg hover:bg-amber-700 transition-colors">
+                <Package className="w-3.5 h-3.5" />
+                عرض الباقات المتاحة
+              </a>
+            </div>
+          </div>
+        </div>
+      ) : error ? (
         <div className="flex items-center gap-2 bg-red-50 border border-red-100 rounded-xl px-4 py-3 text-red-600 text-sm">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           {error}
         </div>
-      )}
+      ) : null}
 
       {/* CTA */}
       <button
@@ -670,10 +687,14 @@ export default function CourseEnrollPage() {
         body: JSON.stringify({ courseId }),
       });
       const data = await res.json();
+      if (res.status === 403 && data.requiresPackage) {
+        setConfirmError("__requires_package__");
+        return;
+      }
       if (!res.ok) throw new Error(data.error || data.message || "حدث خطأ");
       setStep(STEP.SUCCESS);
     } catch (err: any) {
-      setConfirmError(err.message);
+      if (err.message !== "__requires_package__") setConfirmError(err.message);
     } finally {
       setConfirming(false);
     }

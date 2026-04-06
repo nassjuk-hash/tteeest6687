@@ -21,6 +21,7 @@ const PackageBodySchema = z.object({
   description: z.string().nullable().optional(),
   features: z.array(FeatureSchema).default([]),
   permissions: z.array(z.string()).default([]),
+  allowedCourseIds: z.array(z.number().int()).default([]),
   sortOrder: z.number().int().default(0),
 });
 
@@ -40,6 +41,7 @@ function mapPackage(p: typeof packagesTable.$inferSelect) {
     description: p.description ?? null,
     features: (p.features as { text: string; included: boolean }[]) ?? [],
     permissions: (p.permissions as string[]) ?? [],
+    allowedCourseIds: (p.allowedCourseIds as number[]) ?? [],
     sortOrder: p.sortOrder,
     createdAt: p.createdAt.toISOString(),
   };
@@ -84,6 +86,7 @@ router.post("/packages", async (req, res): Promise<void> => {
     description: data.description ?? null,
     features: data.features,
     permissions: data.permissions ?? [],
+    allowedCourseIds: data.allowedCourseIds ?? [],
     sortOrder: data.sortOrder,
   }).returning();
   res.status(201).json(mapPackage(pkg));
@@ -114,6 +117,7 @@ router.put("/packages/:id", async (req, res): Promise<void> => {
   if (data.description !== undefined) updateData.description = data.description;
   if (data.features !== undefined) updateData.features = data.features;
   if (data.permissions !== undefined) updateData.permissions = data.permissions;
+  if (data.allowedCourseIds !== undefined) updateData.allowedCourseIds = data.allowedCourseIds;
   if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
 
   const [pkg] = await db.update(packagesTable).set(updateData).where(eq(packagesTable.id, id)).returning();

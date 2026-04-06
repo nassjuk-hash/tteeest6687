@@ -638,6 +638,44 @@ router.post("/auth/student/support-tickets", requireStudent, async (req, res): P
 });
 
 /* ─────────────────────────────────────────────
+   HELPER: CHECK STUDENT COURSE ACCESS
+   Returns { allowed: boolean, reason: string }
+   - allowed=true if student has active package that grants course access
+   - "all_courses" permission grants access to all courses
+   - allowedCourseIds lists specific courses
+───────────────────────────────────────────── */
+async function checkStudentCourseAccess(studentId: number, courseId: number): Promise<{ allowed: boolean; reason: string }> {
+  const activePackages = await db
+    .select()
+    .from(studentPackagesTable)
+    .where(and(eq(studentPackagesTable.studentId, studentId), eq(studentPackagesTable.isActive, true)));
+
+  if (activePackages.length === 0) {
+    return { allowed: false, reason: "no_active_package" };
+  }
+
+  for (const sp of activePackages) {
+    const [pkg] = await db.select().from(packagesTable).where(eq(packagesTable.id, sp.packageId)).limit(1);
+    if (!pkg) continue;
+
+    const permissions = (pkg.permissions as string[]) ?? [];
+    const allowedCourseIds = (pkg.allowedCourseIds as number[]) ?? [];
+
+    if (permissions.includes("all_courses")) {
+      return { allowed: true, reason: "all_courses_permission" };
+    }
+    if (allowedCourseIds.includes(courseId)) {
+      return { allowed: true, reason: "specific_course_access" };
+    }
+    if (allowedCourseIds.length === 0 && permissions.length > 0) {
+      return { allowed: true, reason: "general_package_access" };
+    }
+  }
+
+  return { allowed: false, reason: "course_not_in_package" };
+}
+
+/* ─────────────────────────────────────────────
    MEMBER DASHBOARD: MY PACKAGES / MEMBERSHIP
 ───────────────────────────────────────────── */
 router.get("/auth/student/my-packages", requireStudent, async (req, res): Promise<void> => {
@@ -814,6 +852,15 @@ router.get("/auth/student/my-payments", requireStudent, async (req, res): Promis
 /* ─────────────────────────────────────────────
    MEMBER DASHBOARD: REQUEST CANCEL AUTO-RENEWAL
 ───────────────────────────────────────────── */
+/* ── Check if student can access a course ── */
+router.get("/auth/student/course-access/:courseId", requireStudent, async (req, res): Promise<void> => {
+  const student = (req as any).student as typeof studentsTable.$inferSelect;
+  const courseId = parseInt(req.params.courseId, 10);
+  if (isNaN(courseId)) { res.status(400).json({ error: "courseId غير صحيح" }); return; }
+  const access = await checkStudentCourseAccess(student.id, courseId);
+  res.json(access);
+});
+
 /* ── Student self-enroll in a course ── */
 router.post("/auth/student/enroll-course", requireStudent, async (req, res): Promise<void> => {
   const student = (req as any).student as typeof studentsTable.$inferSelect;
@@ -823,6 +870,19 @@ router.post("/auth/student/enroll-course", requireStudent, async (req, res): Pro
   }
   const [course] = await db.select().from(coursesTable).where(eq(coursesTable.id, courseId));
   if (!course) { res.status(404).json({ error: "الكورس غير موجود" }); return; }
+
+  const coursePrice = parseFloat(String(course.price ?? "0"));
+  if (coursePrice > 0) {
+    const access = await checkStudentCourseAccess(student.id, courseId);
+    if (!access.allowed) {
+      res.status(403).json({
+        error: "ليس لديك صلاحية الوصول لهذا الكورس. يرجى الاشتراك في باقة تتضمنه.",
+        reason: access.reason,
+        requiresPackage: true,
+      });
+      return;
+    }
+  }
 
   const existing = await db.select().from(courseEnrollmentsTable).where(
     and(eq(courseEnrollmentsTable.studentId, student.id), eq(courseEnrollmentsTable.courseId, courseId), eq(courseEnrollmentsTable.status, "active"))
@@ -842,7 +902,8 @@ router.get("/auth/student/enrollment-status/:courseId", requireStudent, async (r
   const [enrollment] = await db.select().from(courseEnrollmentsTable).where(
     and(eq(courseEnrollmentsTable.studentId, student.id), eq(courseEnrollmentsTable.courseId, courseId), eq(courseEnrollmentsTable.status, "active"))
   );
-  res.json({ enrolled: !!enrollment, enrollment: enrollment ?? null });
+  const access = await checkStudentCourseAccess(student.id, courseId);
+  res.json({ enrolled: !!enrollment, enrollment: enrollment ?? null, access });
 });
 
 /* ── Update course progress (mark lesson complete) ── */

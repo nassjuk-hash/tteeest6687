@@ -32,6 +32,7 @@ import SupportPage from "@/pages/support";
 import CourseCategories from "@/pages/courses/categories";
 import CoursesPage from "@/pages/courses/index";
 import EnrollmentsPage from "@/pages/courses/enrollments";
+import CourseWizard from "@/pages/courses/wizard";
 import MembershipsPage from "@/pages/members/memberships";
 import InsurancePage from "@/pages/insurance/index";
 import LibraryPage from "@/pages/library/index";
@@ -93,6 +94,8 @@ function Router() {
       <Route path="/support">{() => <ProtectedRoute component={SupportPage} />}</Route>
       <Route path="/courses/categories">{() => <ProtectedRoute component={CourseCategories} />}</Route>
       <Route path="/courses/enrollments">{() => <ProtectedRoute component={EnrollmentsPage} />}</Route>
+      <Route path="/courses/new">{() => <ProtectedRoute component={() => <CourseWizard />} />}</Route>
+      <Route path="/courses/:id/edit">{(params) => <ProtectedRoute component={() => <CourseWizard courseId={parseInt(params.id, 10)} />} />}</Route>
       <Route path="/courses">{() => <ProtectedRoute component={CoursesPage} />}</Route>
       <Route path="/members/memberships">{() => <ProtectedRoute component={MembershipsPage} />}</Route>
       <Route path="/insurance">{() => <ProtectedRoute component={InsurancePage} />}</Route>

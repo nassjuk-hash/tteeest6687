@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
-import { courseCategoriesTable, coursesTable, courseEnrollmentsTable } from "@workspace/db";
+import { courseCategoriesTable, coursesTable, courseChaptersTable, courseLessonsTable, courseEnrollmentsTable } from "@workspace/db";
 import { eq, desc, asc, and, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -64,6 +64,7 @@ const CourseBody = z.object({
   status: z.enum(["draft", "published", "archived"]).default("draft"),
   thumbnailUrl: z.string().nullable().optional(),
   instructorName: z.string().nullable().optional(),
+  price: z.number().min(0).default(0),
   durationMinutes: z.number().int().min(0).default(0),
   sortOrder: z.number().int().default(0),
   isActive: z.boolean().default(true),
@@ -82,6 +83,7 @@ function mapCourse(c: typeof coursesTable.$inferSelect) {
     status: c.status,
     thumbnailUrl: c.thumbnailUrl ?? null,
     instructorName: c.instructorName ?? null,
+    price: parseFloat(String(c.price ?? "0")),
     durationMinutes: c.durationMinutes,
     sortOrder: c.sortOrder,
     isActive: c.isActive,
@@ -132,13 +134,14 @@ router.post("/courses", async (req, res): Promise<void> => {
     status: d.status,
     thumbnailUrl: d.thumbnailUrl ?? null,
     instructorName: d.instructorName ?? null,
+    price: String(d.price ?? 0),
     durationMinutes: d.durationMinutes,
     sortOrder: d.sortOrder,
     isActive: d.isActive,
     allowedPackages: d.allowedPackages,
     tags: d.tags,
     totalLessons: d.totalLessons,
-  }).returning();
+  } as any).returning();
   res.status(201).json(mapCourse(course));
 });
 
@@ -148,7 +151,8 @@ router.put("/courses/:id", async (req, res): Promise<void> => {
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
 
   const updateData: Record<string, unknown> = { ...parsed.data };
-  const [course] = await db.update(coursesTable).set(updateData).where(eq(coursesTable.id, id)).returning();
+  if (updateData.price !== undefined) updateData.price = String(updateData.price);
+  const [course] = await db.update(coursesTable).set(updateData as any).where(eq(coursesTable.id, id)).returning();
   if (!course) { res.status(404).json({ error: "Course not found" }); return; }
   res.json(mapCourse(course));
 });
@@ -358,6 +362,187 @@ router.delete("/member-memberships/:id", async (req, res): Promise<void> => {
   const [sp] = await db.delete(studentPackagesTable).where(eq(studentPackagesTable.id, id)).returning();
   if (!sp) { res.status(404).json({ error: "Membership not found" }); return; }
   res.sendStatus(204);
+});
+
+/* ─────────────────────────────────────────────
+   COURSE CHAPTERS
+───────────────────────────────────────────── */
+const ChapterBody = z.object({
+  courseId: z.number().int(),
+  title: z.string().min(1),
+  description: z.string().nullable().optional(),
+  sortOrder: z.number().int().default(0),
+  isActive: z.boolean().default(true),
+});
+
+function mapChapter(ch: typeof courseChaptersTable.$inferSelect) {
+  return {
+    id: ch.id,
+    courseId: ch.courseId,
+    title: ch.title,
+    description: ch.description ?? null,
+    sortOrder: ch.sortOrder,
+    isActive: ch.isActive,
+    createdAt: ch.createdAt.toISOString(),
+  };
+}
+
+router.get("/course-chapters", async (req, res): Promise<void> => {
+  const courseId = parseInt(String(req.query.courseId ?? ""), 10);
+  if (isNaN(courseId)) { res.status(400).json({ error: "courseId required" }); return; }
+  const chapters = await db
+    .select()
+    .from(courseChaptersTable)
+    .where(eq(courseChaptersTable.courseId, courseId))
+    .orderBy(asc(courseChaptersTable.sortOrder), asc(courseChaptersTable.id));
+  res.json(chapters.map(mapChapter));
+});
+
+router.post("/course-chapters", async (req, res): Promise<void> => {
+  const parsed = ChapterBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  const [ch] = await db.insert(courseChaptersTable).values({
+    courseId: parsed.data.courseId,
+    title: parsed.data.title,
+    description: parsed.data.description ?? null,
+    sortOrder: parsed.data.sortOrder,
+    isActive: parsed.data.isActive,
+  }).returning();
+  res.status(201).json(mapChapter(ch));
+});
+
+router.put("/course-chapters/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const parsed = ChapterBody.partial().safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  const [ch] = await db.update(courseChaptersTable).set(parsed.data as any).where(eq(courseChaptersTable.id, id)).returning();
+  if (!ch) { res.status(404).json({ error: "Chapter not found" }); return; }
+  res.json(mapChapter(ch));
+});
+
+router.delete("/course-chapters/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  await db.delete(courseLessonsTable).where(eq(courseLessonsTable.chapterId, id));
+  const [ch] = await db.delete(courseChaptersTable).where(eq(courseChaptersTable.id, id)).returning();
+  if (!ch) { res.status(404).json({ error: "Chapter not found" }); return; }
+  res.sendStatus(204);
+});
+
+/* ─────────────────────────────────────────────
+   COURSE LESSONS
+───────────────────────────────────────────── */
+const LessonBody = z.object({
+  chapterId: z.number().int(),
+  courseId: z.number().int(),
+  title: z.string().min(1),
+  type: z.enum(["video", "quiz", "document", "text"]).default("video"),
+  videoUrl: z.string().nullable().optional(),
+  videoType: z.enum(["link", "vimeo", "youtube", "upload"]).default("link").optional(),
+  fileUrl: z.string().nullable().optional(),
+  quizData: z.object({
+    questions: z.array(z.object({
+      question: z.string(),
+      options: z.array(z.string()),
+      correctAnswer: z.number().int(),
+      explanation: z.string().optional(),
+    })),
+  }).optional(),
+  durationMinutes: z.number().int().min(0).default(0),
+  sortOrder: z.number().int().default(0),
+  isPreview: z.boolean().default(false),
+  isActive: z.boolean().default(true),
+});
+
+function mapLesson(l: typeof courseLessonsTable.$inferSelect) {
+  return {
+    id: l.id,
+    chapterId: l.chapterId,
+    courseId: l.courseId,
+    title: l.title,
+    type: l.type,
+    videoUrl: l.videoUrl ?? null,
+    videoType: l.videoType ?? "link",
+    fileUrl: l.fileUrl ?? null,
+    quizData: (l.quizData as any) ?? { questions: [] },
+    durationMinutes: l.durationMinutes,
+    sortOrder: l.sortOrder,
+    isPreview: l.isPreview,
+    isActive: l.isActive,
+    createdAt: l.createdAt.toISOString(),
+  };
+}
+
+router.get("/course-lessons", async (req, res): Promise<void> => {
+  const chapterId = parseInt(String(req.query.chapterId ?? ""), 10);
+  const courseId = parseInt(String(req.query.courseId ?? ""), 10);
+  let query = db.select().from(courseLessonsTable).$dynamic();
+  const conds = [];
+  if (!isNaN(chapterId)) conds.push(eq(courseLessonsTable.chapterId, chapterId));
+  if (!isNaN(courseId)) conds.push(eq(courseLessonsTable.courseId, courseId));
+  if (conds.length > 0) query = query.where(and(...conds));
+  const lessons = await query.orderBy(asc(courseLessonsTable.sortOrder), asc(courseLessonsTable.id));
+  res.json(lessons.map(mapLesson));
+});
+
+router.post("/course-lessons", async (req, res): Promise<void> => {
+  const parsed = LessonBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  const d = parsed.data;
+  const [lesson] = await db.insert(courseLessonsTable).values({
+    chapterId: d.chapterId,
+    courseId: d.courseId,
+    title: d.title,
+    type: d.type,
+    videoUrl: d.videoUrl ?? null,
+    videoType: d.videoType ?? "link",
+    fileUrl: d.fileUrl ?? null,
+    quizData: d.quizData ?? { questions: [] },
+    durationMinutes: d.durationMinutes,
+    sortOrder: d.sortOrder,
+    isPreview: d.isPreview,
+    isActive: d.isActive,
+  } as any).returning();
+  res.status(201).json(mapLesson(lesson));
+});
+
+router.put("/course-lessons/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const parsed = LessonBody.partial().safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  const [lesson] = await db.update(courseLessonsTable).set(parsed.data as any).where(eq(courseLessonsTable.id, id)).returning();
+  if (!lesson) { res.status(404).json({ error: "Lesson not found" }); return; }
+  res.json(mapLesson(lesson));
+});
+
+router.delete("/course-lessons/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const [lesson] = await db.delete(courseLessonsTable).where(eq(courseLessonsTable.id, id)).returning();
+  if (!lesson) { res.status(404).json({ error: "Lesson not found" }); return; }
+  res.sendStatus(204);
+});
+
+/* ─────────────────────────────────────────────
+   COURSE FULL CURRICULUM (chapters + lessons)
+───────────────────────────────────────────── */
+router.get("/courses/:id/curriculum", async (req, res): Promise<void> => {
+  const courseId = parseInt(req.params.id, 10);
+  const chapters = await db
+    .select()
+    .from(courseChaptersTable)
+    .where(eq(courseChaptersTable.courseId, courseId))
+    .orderBy(asc(courseChaptersTable.sortOrder), asc(courseChaptersTable.id));
+
+  const lessons = await db
+    .select()
+    .from(courseLessonsTable)
+    .where(eq(courseLessonsTable.courseId, courseId))
+    .orderBy(asc(courseLessonsTable.sortOrder), asc(courseLessonsTable.id));
+
+  const result = chapters.map(ch => ({
+    ...mapChapter(ch),
+    lessons: lessons.filter(l => l.chapterId === ch.id).map(mapLesson),
+  }));
+  res.json(result);
 });
 
 export default router;

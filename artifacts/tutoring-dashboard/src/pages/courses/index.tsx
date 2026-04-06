@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { AdminLayout } from "@/components/layout/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,6 +50,7 @@ const EMPTY_FORM = {
 
 export default function CoursesPage() {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [courses, setCourses] = useState<Course[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [packages, setPackages] = useState<Package[]>([]);
@@ -186,8 +188,8 @@ export default function CoursesPage() {
             </h1>
             <p className="text-slate-500 text-sm mt-1">{courses.length} كورس مسجل</p>
           </div>
-          <Button onClick={openAdd} style={{ background: "linear-gradient(135deg,#0B2447,#19A7CE)" }} className="text-white gap-2">
-            <Plus className="w-4 h-4" /> إضافة كورس
+          <Button onClick={() => setLocation("/courses/new")} style={{ background: "linear-gradient(135deg,#0B2447,#19A7CE)" }} className="text-white gap-2">
+            <Plus className="w-4 h-4" /> إنشاء كورس جديد
           </Button>
         </div>
 
@@ -258,7 +260,7 @@ export default function CoursesPage() {
                       </div>
                     )}
                     <div className="flex gap-2 pt-2 border-t border-slate-100">
-                      <button onClick={() => openEdit(course)} className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium hover:bg-blue-50 text-blue-600 transition-colors">
+                      <button onClick={() => setLocation(`/courses/${course.id}/edit`)} className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium hover:bg-blue-50 text-blue-600 transition-colors">
                         <Pencil className="w-3.5 h-3.5" /> تعديل
                       </button>
                       <button onClick={() => setDeleteId(course.id)} className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium hover:bg-red-50 text-red-500 transition-colors">

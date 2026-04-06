@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation, useRoute } from "wouter";
+import { useLocation, useParams } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -55,7 +55,7 @@ const STEPS = [
 function StepIndicator({ current }: { current: string }) {
   const idx = STEPS.findIndex(s => s.id === current);
   return (
-    <div className="flex items-center justify-center gap-0">
+    <div className="flex items-center justify-center gap-0" dir="ltr">
       {STEPS.map((step, i) => {
         const Icon = step.icon;
         const done = i < idx;
@@ -67,17 +67,17 @@ function StepIndicator({ current }: { current: string }) {
                 className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-all ${
                   done ? "bg-[#19A7CE] border-[#19A7CE] text-white" :
                   active ? "bg-[#0B2447] border-[#0B2447] text-white shadow-lg shadow-[#0B2447]/25" :
-                  "bg-white border-slate-200 text-slate-400"
+                  "bg-white/20 border-white/30 text-white/50"
                 }`}
               >
                 {done ? <Check className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
               </div>
-              <span className={`text-[10px] font-bold hidden sm:block ${
-                active ? "text-[#0B2447]" : done ? "text-[#19A7CE]" : "text-slate-400"
+              <span className={`text-[10px] font-bold hidden sm:block mt-1 ${
+                active ? "text-white" : done ? "text-[#19A7CE]" : "text-white/40"
               }`}>{step.label}</span>
             </div>
             {i < STEPS.length - 1 && (
-              <div className={`w-16 sm:w-24 h-0.5 mx-2 transition-all ${i < idx ? "bg-[#19A7CE]" : "bg-slate-200"}`} />
+              <div className={`w-16 sm:w-24 h-0.5 mx-2 rounded transition-all ${done ? "bg-[#19A7CE]" : "bg-white/20"}`} />
             )}
           </div>
         );
@@ -145,7 +145,7 @@ function PackageSummary({ pkg }: { pkg: PackageData }) {
    Main Checkout Page
 ══════════════════════════════════════════════════════════════ */
 export default function PackageCheckoutPage() {
-  const [, params] = useRoute("/packages/:id/checkout");
+  const params = useParams<{ id: string }>();
   const packageId = params?.id ? parseInt(params.id) : null;
   const [, setLocation] = useLocation();
   const { student, isAuthenticated, login, token } = useAuth();
@@ -250,10 +250,10 @@ export default function PackageCheckoutPage() {
 
   /* ── Bank account info (static for now) ── */
   const BANK_INFO = {
-    bankName: "بنك الكويت الوطني (NBK)",
+    bankName: "البنك العربي — Kuwait",
     accountName: "مركز غرب آسيا للمسؤولية الطبية",
-    accountNumber: "KW91NBOK0000000000001000372151",
-    swift: "NBOKKWKW",
+    accountNumber: "KW74ARAB0000000000007153291301",
+    swift: "ARABKWKW",
   };
 
   if (pkgLoading) {

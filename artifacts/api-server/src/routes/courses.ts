@@ -27,6 +27,35 @@ const thumbnailUpload = multer({
   },
 });
 
+const lessonFileStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, uploadsDir),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const safe = file.originalname.replace(/[^a-z0-9أ-ي._-]/gi, "_").slice(0, 40);
+    cb(null, `lesson_file_${Date.now()}_${safe}`);
+  },
+});
+const lessonFileUpload = multer({
+  storage: lessonFileStorage,
+  limits: { fileSize: 50 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const allowed = [
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.ms-powerpoint",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "application/vnd.ms-excel",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "image/jpeg", "image/jpg", "image/png", "image/webp",
+      "video/mp4", "video/webm",
+      "application/zip", "application/x-zip-compressed",
+      "text/plain",
+    ];
+    cb(null, allowed.includes(file.mimetype));
+  },
+});
+
 const router: IRouter = Router();
 
 /* ─────────────────────────────────────────────
@@ -123,6 +152,14 @@ router.post("/courses/upload-thumbnail", thumbnailUpload.single("thumbnail"), as
   if (!req.file) { res.status(400).json({ error: "لم يتم رفع أي ملف أو نوع الملف غير مدعوم" }); return; }
   const url = `/api/uploads/${req.file.filename}`;
   res.json({ url });
+});
+
+/* ─── Upload lesson attachment file ─── */
+router.post("/courses/lessons/upload-file", lessonFileUpload.single("file"), async (req, res): Promise<void> => {
+  if (!req.file) { res.status(400).json({ error: "لم يتم رفع أي ملف أو نوع الملف غير مدعوم (الحد الأقصى 50MB)" }); return; }
+  const url = `/api/uploads/${req.file.filename}`;
+  const originalName = req.file.originalname;
+  res.json({ url, name: originalName, size: req.file.size });
 });
 
 router.get("/courses", async (req, res): Promise<void> => {

@@ -621,8 +621,30 @@ function LessonEditor({
   chapterSaving: boolean;
 }) {
   const [quizEditing, setQuizEditing] = useState<number | null>(null);
+  const [fileUploading, setFileUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const updateLesson = (patch: Partial<Lesson>) => onChange({ ...lesson, ...patch, saved: false });
+
+  const uploadLessonFile = async (file: File) => {
+    setFileUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const r = await fetch(`${BASE}/courses/lessons/upload-file`, { method: "POST", body: fd });
+      if (!r.ok) throw new Error("فشل الرفع");
+      const data = await r.json();
+      updateLesson({ fileUrl: data.url });
+    } catch {
+      alert("فشل رفع الملف. تأكد من نوع الملف وأن حجمه لا يتجاوز 50MB");
+    } finally {
+      setFileUploading(false);
+    }
+  };
+
+  const fileDisplayName = lesson.fileUrl
+    ? decodeURIComponent(lesson.fileUrl.split("/").pop() ?? lesson.fileUrl).replace(/^lesson_file_\d+_/, "")
+    : "";
 
   const addQuestion = () => {
     const newQ = emptyQuestion();
@@ -756,20 +778,68 @@ function LessonEditor({
         </div>
       )}
 
-      {/* Document input */}
-      {lesson.type === "document" && (
-        <div className="pr-7">
-          <div className="relative">
-            <FileText className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-            <input
-              className="w-full border border-gray-200 rounded-lg pl-3 pr-9 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-[#19A7CE]/30 focus:border-[#19A7CE]"
-              placeholder="رابط الملف (PDF, Word, ...)"
-              value={lesson.fileUrl}
-              onChange={e => updateLesson({ fileUrl: e.target.value })}
-            />
-          </div>
+      {/* Hidden file input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        className="hidden"
+        accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.txt,image/*,video/mp4,video/webm"
+        onChange={e => { const f = e.target.files?.[0]; if (f) uploadLessonFile(f); e.target.value = ""; }}
+      />
+
+      {/* Document input / Attachment (for all lesson types) */}
+      <div className="pr-7">
+        <div className="flex items-center gap-1.5 mb-1.5">
+          <FileText className="w-3.5 h-3.5 text-[#19A7CE]" />
+          <span className="text-[11px] font-bold text-gray-600">
+            {lesson.type === "document" ? "ملف الدرس" : "ملف مرفق (اختياري)"}
+          </span>
         </div>
-      )}
+
+        {lesson.fileUrl ? (
+          /* File preview row */
+          <div className="flex items-center gap-2 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2">
+            <FileText className="w-4 h-4 text-blue-500 flex-shrink-0" />
+            <a
+              href={lesson.fileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 text-xs text-blue-700 font-medium truncate hover:underline"
+              title={fileDisplayName}
+            >
+              {fileDisplayName || lesson.fileUrl}
+            </a>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="text-xs text-blue-600 hover:text-blue-800 font-semibold px-2 py-0.5 rounded hover:bg-blue-100"
+            >
+              تغيير
+            </button>
+            <button
+              type="button"
+              onClick={() => updateLesson({ fileUrl: "" })}
+              className="text-gray-400 hover:text-red-500"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : (
+          /* Upload button */
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={fileUploading}
+            className="w-full flex items-center justify-center gap-2 border border-dashed border-gray-300 rounded-lg py-2.5 text-xs text-gray-500 hover:border-[#19A7CE]/60 hover:text-[#19A7CE] hover:bg-[#19A7CE]/5 transition-all disabled:opacity-50"
+          >
+            {fileUploading ? (
+              <><Loader2 className="w-3.5 h-3.5 animate-spin" /> جارٍ الرفع...</>
+            ) : (
+              <><UploadCloud className="w-3.5 h-3.5" /> ارفع ملفاً (PDF، Word، PPT، صور...) — الحد الأقصى 50MB</>
+            )}
+          </button>
+        )}
+      </div>
 
       {/* Text content */}
       {lesson.type === "text" && (

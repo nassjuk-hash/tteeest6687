@@ -40,8 +40,8 @@ router.post("/admin/login", async (req, res): Promise<void> => {
     return;
   }
 
-  /* Update last_login */
-  await db.execute(sql`UPDATE admin_users SET last_login = NOW() WHERE id = ${admin.id}`);
+  /* Update last_login_at */
+  await db.execute(sql`UPDATE admin_users SET last_login_at = NOW() WHERE id = ${admin.id}`);
 
   const token = signAdminToken({ adminId: admin.id, email: admin.email, name: admin.name });
 

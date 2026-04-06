@@ -71,7 +71,7 @@ router.delete("/members/roles/:id", async (req, res): Promise<void> => {
 router.get("/members/admins", async (req, res): Promise<void> => {
   const search = req.query.search as string | undefined;
   const rows = (await db.execute(sql`
-    SELECT a.id, a.name, a.email, a.status, a.avatar_url, a.last_login, a.created_at,
+    SELECT a.id, a.name, a.email, a.status, a.avatar_url, a.last_login_at AS last_login, a.created_at,
            r.id AS role_id, r.name AS role_name, r.color AS role_color
     FROM admin_users a
     LEFT JOIN roles r ON r.id = a.role_id

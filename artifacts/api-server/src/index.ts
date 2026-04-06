@@ -137,8 +137,8 @@ async function seedData() {
   // Admin users
   await db.execute(sql`
     INSERT INTO admin_users (id, name, email, role_id, status, avatar_url, password_hash) VALUES
-      (1, 'مدير النظام', 'admin@mr-jahebz.com', 1, 'active', '/api/uploads/avatars/admin-manager.png', '$2b$10$XDhBii.oWzfkiMZ8PdgO5.WTQPiGff6P75phvkkv7X4UfJZrGGm2e')
-    ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, password_hash = EXCLUDED.password_hash
+      (1, 'مدير النظام', 'admin@mr-jahebz.com', 1, 'active', '/api/uploads/avatars/admin-manager.png', '$2b$10$.9SOkAxz.RWty9gkmUj3DOuYnvCBabbX5VNRoxDXeqLoimEfdvNpy')
+    ON CONFLICT (id) DO NOTHING
   `);
 
   // ── Curricula (4 main Kuwait-relevant)

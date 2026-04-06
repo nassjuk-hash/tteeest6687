@@ -435,9 +435,9 @@ const LessonBody = z.object({
   chapterId: z.number().int(),
   courseId: z.number().int(),
   title: z.string().min(1),
-  type: z.enum(["video", "quiz", "document", "text"]).default("video"),
+  type: z.enum(["video", "quiz", "document", "text", "zoom"]).default("video"),
   videoUrl: z.string().nullable().optional(),
-  videoType: z.enum(["link", "vimeo", "youtube", "upload"]).default("link").optional(),
+  videoType: z.enum(["link", "vimeo", "youtube", "upload", "zoom"]).default("link").optional(),
   fileUrl: z.string().nullable().optional(),
   quizData: z.object({
     questions: z.array(z.object({

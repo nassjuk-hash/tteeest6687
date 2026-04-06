@@ -32,6 +32,7 @@ import {
   UserCheck,
   Layers,
   Building2,
+  Wifi,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSettings } from "@/contexts/SettingsContext";
@@ -61,6 +62,7 @@ const navigation = [
   { name: "تذاكر الدعم",            href: "/support",        icon: Ticket,          badge: "support" },
   { name: "شركات التأمين",           href: "/insurance",      icon: Building2,       badge: null },
   { name: "مكتبة الأبحاث",           href: "/library",        icon: BookOpen,        badge: null },
+  { name: "إعدادات Zoom",            href: "/zoom-settings",  icon: Wifi,            badge: null },
 ];
 
 const bookingsSubNav = [

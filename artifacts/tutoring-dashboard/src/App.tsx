@@ -33,6 +33,7 @@ import CourseCategories from "@/pages/courses/categories";
 import CoursesPage from "@/pages/courses/index";
 import EnrollmentsPage from "@/pages/courses/enrollments";
 import CourseWizard from "@/pages/courses/wizard";
+import ZoomSettingsPage from "@/pages/zoom-settings";
 import MembershipsPage from "@/pages/members/memberships";
 import InsurancePage from "@/pages/insurance/index";
 import LibraryPage from "@/pages/library/index";
@@ -99,6 +100,7 @@ function Router() {
       <Route path="/courses">{() => <ProtectedRoute component={CoursesPage} />}</Route>
       <Route path="/members/memberships">{() => <ProtectedRoute component={MembershipsPage} />}</Route>
       <Route path="/insurance">{() => <ProtectedRoute component={InsurancePage} />}</Route>
+      <Route path="/zoom-settings">{() => <ProtectedRoute component={ZoomSettingsPage} />}</Route>
       <Route path="/library">{() => <ProtectedRoute component={LibraryPage} />}</Route>
       <Route component={NotFound} />
     </Switch>

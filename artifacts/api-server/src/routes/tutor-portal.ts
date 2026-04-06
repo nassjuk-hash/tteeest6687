@@ -28,7 +28,7 @@ const tutorAvatarUpload = multer({
 });
 
 const router: IRouter = Router();
-router.use(tutorAuthMiddleware);
+router.use("/tutor", tutorAuthMiddleware);
 
 router.get("/tutor/portal/stats", async (req, res): Promise<void> => {
   const tutorId = req.tutor!.tutorId;

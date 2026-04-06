@@ -4,9 +4,10 @@ import { AdminLayout } from "@/components/layout/AdminLayout";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowRight, ArrowLeft, Check, Plus, Trash2, ChevronDown, ChevronUp,
-  Video, HelpCircle, FileText, Link2, Save, Eye, Globe, BookOpen,
-  GripVertical, X, Loader2, Image, Tag, DollarSign, User, Clock,
-  PlayCircle, Youtube,
+  Video, HelpCircle, FileText, Link2, Save, Globe, BookOpen,
+  GripVertical, X, Loader2, Image, DollarSign, User, Clock,
+  PlayCircle, Youtube, Video as VideoIcon, Calendar, Lock, ExternalLink,
+  AlertCircle, CheckCircle2, Wifi,
 } from "lucide-react";
 
 const BASE = "/api";
@@ -21,13 +22,23 @@ interface QuizQuestion {
   explanation?: string;
 }
 
+interface ZoomMeetingData {
+  meetingId?: string;
+  joinUrl?: string;
+  startUrl?: string;
+  password?: string;
+  scheduledAt?: string;
+  durationMinutes?: number;
+}
+
 interface Lesson {
   _tempId: string;
   id?: number;
   title: string;
-  type: "video" | "quiz" | "document" | "text";
+  type: "video" | "quiz" | "document" | "text" | "zoom";
   videoUrl: string;
-  videoType: "link" | "vimeo" | "youtube";
+  videoType: "link" | "vimeo" | "youtube" | "zoom";
+  zoomData?: ZoomMeetingData;
   fileUrl: string;
   quizData: { questions: QuizQuestion[] };
   durationMinutes: number;
@@ -348,6 +359,178 @@ function Step1({ form, setForm, categories, packages, onNext, saving }: Step1Pro
 }
 
 /* ═══════════════════════════════════════════
+   ZOOM LESSON EDITOR
+═══════════════════════════════════════════ */
+function ZoomLessonEditor({
+  lesson, onUpdate, courseTitle,
+}: {
+  lesson: Lesson;
+  onUpdate: (patch: Partial<Lesson>) => void;
+  courseTitle: string;
+}) {
+  const { toast } = useToast();
+  const [zoomStatus, setZoomStatus] = useState<"unknown" | "configured" | "not_configured">("unknown");
+  const [creating, setCreating] = useState(false);
+  const zd = lesson.zoomData ?? {};
+
+  useEffect(() => {
+    fetch(`${BASE}/zoom/status`)
+      .then(r => r.json())
+      .then(d => setZoomStatus(d.configured ? "configured" : "not_configured"))
+      .catch(() => setZoomStatus("not_configured"));
+  }, []);
+
+  const updateZoom = (patch: Partial<ZoomMeetingData>) => {
+    onUpdate({ zoomData: { ...zd, ...patch }, saved: false } as any);
+  };
+
+  const createMeeting = async () => {
+    if (!lesson.title.trim()) {
+      toast({ title: "تحذير", description: "أدخل عنوان الدرس أولاً", variant: "destructive" });
+      return;
+    }
+    if (!zd.scheduledAt) {
+      toast({ title: "تحذير", description: "حدد موعد الجلسة أولاً", variant: "destructive" });
+      return;
+    }
+    setCreating(true);
+    try {
+      const r = await fetch(`${BASE}/zoom/meetings`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: lesson.title || courseTitle,
+          scheduledAt: zd.scheduledAt,
+          durationMinutes: zd.durationMinutes ?? lesson.durationMinutes ?? 60,
+          agenda: `جلسة تفاعلية: ${lesson.title}`,
+        }),
+      });
+      if (!r.ok) throw new Error("فشل إنشاء الاجتماع");
+      const meeting = await r.json();
+      onUpdate({
+        videoUrl: meeting.joinUrl,
+        zoomData: {
+          meetingId: meeting.id,
+          joinUrl: meeting.joinUrl,
+          startUrl: meeting.startUrl,
+          password: meeting.password,
+          scheduledAt: meeting.scheduledAt,
+          durationMinutes: meeting.durationMinutes,
+        },
+        saved: false,
+      } as any);
+      toast({ title: "تم", description: "تم إنشاء اجتماع Zoom بنجاح!" });
+    } catch (err: any) {
+      toast({ title: "خطأ", description: err.message, variant: "destructive" });
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  return (
+    <div className="pr-7 space-y-3">
+      {/* Zoom status */}
+      {zoomStatus === "not_configured" && (
+        <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-3">
+          <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
+          <div className="text-xs">
+            <p className="font-bold text-amber-700">Zoom غير مكوّن</p>
+            <p className="text-amber-600">يمكنك إدخال رابط Zoom يدوياً، أو إضافة بيانات Zoom API من لوحة التحكم لإنشاء اجتماعات تلقائياً.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Meeting time & duration */}
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="text-[10px] font-bold text-gray-500 block mb-1">موعد الجلسة</label>
+          <div className="relative">
+            <Calendar className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+            <input
+              type="datetime-local"
+              className="w-full border border-gray-200 rounded-lg pl-2 pr-8 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#19A7CE]/30 focus:border-[#19A7CE]"
+              value={zd.scheduledAt ? zd.scheduledAt.slice(0, 16) : ""}
+              onChange={e => updateZoom({ scheduledAt: e.target.value ? new Date(e.target.value).toISOString() : undefined })}
+            />
+          </div>
+        </div>
+        <div>
+          <label className="text-[10px] font-bold text-gray-500 block mb-1">المدة (دقائق)</label>
+          <input
+            type="number" min="15" step="15"
+            className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#19A7CE]/30"
+            value={zd.durationMinutes ?? 60}
+            onChange={e => updateZoom({ durationMinutes: parseInt(e.target.value) || 60 })}
+          />
+        </div>
+      </div>
+
+      {/* Create meeting button (if Zoom configured) */}
+      {zoomStatus === "configured" && !zd.meetingId && (
+        <button
+          type="button"
+          onClick={createMeeting}
+          disabled={creating}
+          className="w-full flex items-center justify-center gap-2 py-2 bg-[#2D8CFF] text-white rounded-xl text-xs font-bold hover:bg-[#2075E8] transition disabled:opacity-60"
+        >
+          {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wifi className="w-3.5 h-3.5" />}
+          إنشاء اجتماع Zoom تلقائياً
+        </button>
+      )}
+
+      {/* Existing meeting info */}
+      {zd.meetingId && (
+        <div className="bg-[#2D8CFF]/5 border border-[#2D8CFF]/20 rounded-xl p-3 space-y-2">
+          <div className="flex items-center gap-2 mb-1">
+            <CheckCircle2 className="w-4 h-4 text-[#2D8CFF]" />
+            <span className="text-xs font-bold text-[#2D8CFF]">اجتماع Zoom مُنشأ</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="bg-white rounded-lg p-2 border border-[#2D8CFF]/10">
+              <p className="text-gray-400 text-[10px]">معرف الاجتماع</p>
+              <p className="font-mono font-bold text-gray-700">{zd.meetingId}</p>
+            </div>
+            <div className="bg-white rounded-lg p-2 border border-[#2D8CFF]/10">
+              <p className="text-gray-400 text-[10px] flex items-center gap-1"><Lock className="w-2.5 h-2.5" /> كلمة المرور</p>
+              <p className="font-mono font-bold text-gray-700">{zd.password}</p>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            {zd.joinUrl && (
+              <a href={zd.joinUrl} target="_blank" rel="noopener noreferrer"
+                className="flex-1 flex items-center justify-center gap-1 py-1.5 bg-[#2D8CFF] text-white rounded-lg text-[11px] font-bold hover:bg-[#2075E8] transition">
+                <ExternalLink className="w-3 h-3" /> رابط الانضمام
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => onUpdate({ zoomData: undefined, videoUrl: "", saved: false } as any)}
+              className="px-3 py-1.5 border border-red-200 text-red-500 rounded-lg text-[11px] hover:bg-red-50 transition"
+            >
+              إلغاء
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Manual link fallback */}
+      <div>
+        <label className="text-[10px] font-bold text-gray-500 block mb-1">أو أدخل رابط Zoom يدوياً</label>
+        <div className="relative">
+          <Link2 className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+          <input
+            className="w-full border border-gray-200 rounded-lg pl-3 pr-8 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#19A7CE]/30 focus:border-[#19A7CE]"
+            placeholder="https://zoom.us/j/..."
+            value={lesson.videoUrl}
+            onChange={e => onUpdate({ videoUrl: e.target.value, saved: false } as any)}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════
    LESSON EDITOR
 ═══════════════════════════════════════════ */
 function LessonEditor({
@@ -379,7 +562,7 @@ function LessonEditor({
     if (quizEditing === idx) setQuizEditing(null);
   };
 
-  const typeIcon = { video: Video, quiz: HelpCircle, document: FileText, text: BookOpen }[lesson.type];
+  const typeIcon = { video: Video, quiz: HelpCircle, document: FileText, text: BookOpen, zoom: Wifi }[lesson.type];
   const TypeIcon = typeIcon ?? Video;
 
   return (
@@ -406,9 +589,10 @@ function LessonEditor({
       </div>
 
       {/* Type selector */}
-      <div className="flex gap-1.5 pr-7">
+      <div className="flex gap-1.5 pr-7 flex-wrap">
         {[
           { value: "video" as const, label: "فيديو", icon: Video },
+          { value: "zoom" as const, label: "Zoom", icon: Wifi },
           { value: "quiz" as const, label: "اختبار", icon: HelpCircle },
           { value: "document" as const, label: "ملف", icon: FileText },
           { value: "text" as const, label: "نص", icon: BookOpen },
@@ -519,6 +703,15 @@ function LessonEditor({
             onChange={e => updateLesson({ videoUrl: e.target.value })}
           />
         </div>
+      )}
+
+      {/* Zoom Meeting */}
+      {lesson.type === "zoom" && (
+        <ZoomLessonEditor
+          lesson={lesson}
+          onUpdate={updateLesson}
+          courseTitle={lesson.title}
+        />
       )}
 
       {/* Quiz builder */}
@@ -673,9 +866,14 @@ function Step2({
           const lessonPayload = {
             chapterId: chId, courseId,
             title: lesson.title, type: lesson.type,
-            videoUrl: lesson.videoUrl || null, videoType: lesson.videoType,
-            fileUrl: lesson.fileUrl || null, quizData: lesson.quizData,
-            durationMinutes: lesson.durationMinutes, isPreview: lesson.isPreview, sortOrder: li,
+            videoUrl: lesson.videoUrl || null,
+            videoType: lesson.type === "zoom" ? "zoom" : lesson.videoType,
+            fileUrl: lesson.fileUrl || null,
+            quizData: lesson.type === "zoom"
+              ? { questions: [], zoomMeeting: lesson.zoomData ?? {} }
+              : lesson.quizData,
+            durationMinutes: lesson.type === "zoom" ? (lesson.zoomData?.durationMinutes ?? lesson.durationMinutes) : lesson.durationMinutes,
+            isPreview: lesson.isPreview, sortOrder: li,
           };
           if (!lesson.id) {
             const r = await fetch(`${BASE}/course-lessons`, {
@@ -993,15 +1191,21 @@ export default function CourseWizard({ courseId: editId }: { courseId?: number }
             _tempId: tempId(),
             id: ch.id, title: ch.title, description: ch.description ?? "",
             sortOrder: ch.sortOrder, expanded: true, saved: true,
-            lessons: (ch.lessons ?? []).map((l: any) => ({
-              _tempId: tempId(),
-              id: l.id, title: l.title, type: l.type,
-              videoUrl: l.videoUrl ?? "", videoType: l.videoType ?? "link",
-              fileUrl: l.fileUrl ?? "", quizData: l.quizData ?? { questions: [] },
-              durationMinutes: l.durationMinutes ?? 0,
-              isPreview: l.isPreview ?? false, sortOrder: l.sortOrder ?? 0,
-              saved: true,
-            })),
+            lessons: (ch.lessons ?? []).map((l: any) => {
+              const qd = l.quizData ?? { questions: [] };
+              const isZoom = l.type === "zoom";
+              return {
+                _tempId: tempId(),
+                id: l.id, title: l.title, type: l.type,
+                videoUrl: l.videoUrl ?? "", videoType: l.videoType ?? "link",
+                fileUrl: l.fileUrl ?? "",
+                quizData: isZoom ? { questions: [] } : qd,
+                zoomData: isZoom ? (qd.zoomMeeting ?? {}) : undefined,
+                durationMinutes: l.durationMinutes ?? 0,
+                isPreview: l.isPreview ?? false, sortOrder: l.sortOrder ?? 0,
+                saved: true,
+              };
+            }),
           })));
         }
       });

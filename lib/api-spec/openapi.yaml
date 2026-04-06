@@ -1,22 +1,49 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Tutoring Marketplace Admin Dashboard API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: dashboard
+    description: Dashboard overview and statistics
+  - name: tutors
+    description: Tutor management
+  - name: students
+    description: Student management
+  - name: bookings
+    description: Booking management
+  - name: packages
+    description: Package management
+  - name: student-packages
+    description: Student package management
+  - name: finance
+    description: Financial management
+  - name: reports
+    description: Advanced reporting
+  - name: reviews
+    description: Review management
+  - name: messages
+    description: Messaging system
+  - name: notifications
+    description: Notification system
+  - name: settings
+    description: Platform settings management
+  - name: auth
+    description: Student authentication (register/login)
+  - name: portal
+    description: Student portal (JWT protected)
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,8 +51,2020 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # Dashboard
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard overview statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/bookings-chart:
+    get:
+      operationId: getBookingsChart
+      tags: [dashboard]
+      summary: Get daily bookings chart data
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Chart data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChartDataPoint"
+
+  /dashboard/revenue-chart:
+    get:
+      operationId: getRevenueChart
+      tags: [dashboard]
+      summary: Get monthly revenue chart data
+      parameters:
+        - name: months
+          in: query
+          schema:
+            type: integer
+            default: 12
+      responses:
+        "200":
+          description: Revenue chart data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChartDataPoint"
+
+  /dashboard/top-tutors:
+    get:
+      operationId: getTopTutors
+      tags: [dashboard]
+      summary: Get top performing tutors
+      responses:
+        "200":
+          description: Top tutors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TopTutorSummary"
+
+  # Tutors
+  /tutors:
+    get:
+      operationId: listTutors
+      tags: [tutors]
+      summary: List all tutors
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, pending, rejected, all]
+        - name: subject
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of tutors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorListResponse"
+    post:
+      operationId: createTutor
+      tags: [tutors]
+      summary: Create a new tutor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTutorBody"
+      responses:
+        "201":
+          description: Created tutor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tutor"
+
+  /tutors/{id}:
+    get:
+      operationId: getTutor
+      tags: [tutors]
+      summary: Get tutor by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Tutor details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorDetail"
+    put:
+      operationId: updateTutor
+      tags: [tutors]
+      summary: Update tutor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTutorBody"
+      responses:
+        "200":
+          description: Updated tutor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tutor"
+    delete:
+      operationId: deleteTutor
+      tags: [tutors]
+      summary: Delete tutor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /tutors/{id}/status:
+    patch:
+      operationId: updateTutorStatus
+      tags: [tutors]
+      summary: Accept or reject tutor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStatusBody"
+      responses:
+        "200":
+          description: Updated status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tutor"
+
+  /tutors/{id}/earnings:
+    get:
+      operationId: getTutorEarnings
+      tags: [tutors]
+      summary: Get tutor earnings summary
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Earnings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorEarnings"
+
+  # Students
+  /students:
+    get:
+      operationId: listStudents
+      tags: [students]
+      summary: List all students
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, banned, all]
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of students
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentListResponse"
+    post:
+      operationId: createStudent
+      tags: [students]
+      summary: Create a new student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStudentBody"
+      responses:
+        "201":
+          description: Created student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  /students/{id}:
+    get:
+      operationId: getStudent
+      tags: [students]
+      summary: Get student by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Student detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentDetail"
+
+  /students/{id}/status:
+    patch:
+      operationId: updateStudentStatus
+      tags: [students]
+      summary: Ban or activate student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStatusBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  # Bookings
+  /bookings:
+    get:
+      operationId: listBookings
+      tags: [bookings]
+      summary: List all bookings
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [requested, pending, confirmed, completed, cancelled, rejected, all]
+        - name: tutorId
+          in: query
+          schema:
+            type: integer
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of bookings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingListResponse"
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Create a new booking (supports recurrence and package usage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingBody"
+      responses:
+        "201":
+          description: Created booking(s)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateBookingResponse"
+        "409":
+          description: Booking time conflict
+
+  /bookings/{id}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Get booking by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+    patch:
+      operationId: updateBookingStatus
+      tags: [bookings]
+      summary: Update booking status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStatusBody"
+      responses:
+        "200":
+          description: Updated booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}/history:
+    get:
+      operationId: getBookingHistory
+      tags: [bookings]
+      summary: Get booking change history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BookingHistoryEntry"
+
+  /bookings/{id}/confirm:
+    post:
+      operationId: confirmBooking
+      tags: [bookings]
+      summary: Confirm a requested booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Confirmed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}/reject:
+    post:
+      operationId: rejectBooking
+      tags: [bookings]
+      summary: Reject a requested booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Rejected booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}/cancel:
+    post:
+      operationId: cancelBooking
+      tags: [bookings]
+      summary: Cancel a booking with reason and refund
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelBookingBody"
+      responses:
+        "200":
+          description: Cancelled booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}/cancel-preview:
+    get:
+      operationId: getCancelPreview
+      tags: [bookings]
+      summary: Get refund preview for cancellation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Refund preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CancelPreview"
+
+  /bookings/{id}/complete:
+    post:
+      operationId: completeBooking
+      tags: [bookings]
+      summary: Mark booking as completed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Completed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  # Student Packages
+  /student-packages:
+    get:
+      operationId: listStudentPackages
+      tags: [student-packages]
+      summary: List student active packages
+      parameters:
+        - name: studentId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of student packages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudentPackage"
+    post:
+      operationId: purchaseStudentPackage
+      tags: [student-packages]
+      summary: Purchase a package for a student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseStudentPackageBody"
+      responses:
+        "201":
+          description: Created student package
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentPackage"
+
+  # Packages
+  /packages:
+    get:
+      operationId: listPackages
+      tags: [packages]
+      summary: List all packages
+      responses:
+        "200":
+          description: List of packages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Package"
+    post:
+      operationId: createPackage
+      tags: [packages]
+      summary: Create a package
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePackageBody"
+      responses:
+        "201":
+          description: Created package
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Package"
+
+  /packages/{id}:
+    put:
+      operationId: updatePackage
+      tags: [packages]
+      summary: Update package
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePackageBody"
+      responses:
+        "200":
+          description: Updated package
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Package"
+    delete:
+      operationId: deletePackage
+      tags: [packages]
+      summary: Delete package
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Finance
+  /finance/summary:
+    get:
+      operationId: getFinanceSummary
+      tags: [finance]
+      summary: Get financial summary
+      responses:
+        "200":
+          description: Financial summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinanceSummary"
+
+  /finance/commission:
+    get:
+      operationId: getCommissionSettings
+      tags: [finance]
+      summary: Get commission settings
+      responses:
+        "200":
+          description: Commission settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommissionSettings"
+    patch:
+      operationId: updateCommissionSettings
+      tags: [finance]
+      summary: Update commission rate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCommissionBody"
+      responses:
+        "200":
+          description: Updated commission settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommissionSettings"
+
+  /finance/transactions:
+    get:
+      operationId: listTransactions
+      tags: [finance]
+      summary: List all transactions
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Transactions list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionListResponse"
+
+  /finance/withdrawals:
+    get:
+      operationId: listWithdrawals
+      tags: [finance]
+      summary: List withdrawal requests
+      responses:
+        "200":
+          description: Withdrawals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Withdrawal"
+
+  /finance/withdrawals/{id}/status:
+    patch:
+      operationId: updateWithdrawalStatus
+      tags: [finance]
+      summary: Approve or reject withdrawal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStatusBody"
+      responses:
+        "200":
+          description: Updated withdrawal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Withdrawal"
+
+  # Reports
+  /reports/revenue:
+    get:
+      operationId: getRevenueReport
+      tags: [reports]
+      summary: Get revenue report
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [daily, monthly, yearly]
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Revenue report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevenueReport"
+
+  /reports/tutors:
+    get:
+      operationId: getTutorReport
+      tags: [reports]
+      summary: Get tutor performance report
+      parameters:
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [bookings, revenue, rating]
+      responses:
+        "200":
+          description: Tutor report
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TutorReportItem"
+
+  /reports/students:
+    get:
+      operationId: getStudentReport
+      tags: [reports]
+      summary: Get student activity report
+      responses:
+        "200":
+          description: Student report
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudentReportItem"
+
+  /reports/subjects:
+    get:
+      operationId: getSubjectReport
+      tags: [reports]
+      summary: Get subject demand report
+      responses:
+        "200":
+          description: Subject report
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubjectReportItem"
+
+  /reports/performance:
+    get:
+      operationId: getPerformanceReport
+      tags: [reports]
+      summary: Get platform performance report
+      responses:
+        "200":
+          description: Performance report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerformanceReport"
+
+  # Reviews
+  /reviews:
+    get:
+      operationId: listReviews
+      tags: [reviews]
+      summary: List all reviews
+      parameters:
+        - name: tutorId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [visible, hidden, all]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewListResponse"
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Create a review for a completed booking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewBody"
+      responses:
+        "201":
+          description: Created review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  /reviews/{id}:
+    delete:
+      operationId: deleteReview
+      tags: [reviews]
+      summary: Delete a review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /reviews/{id}/visibility:
+    patch:
+      operationId: toggleReviewVisibility
+      tags: [reviews]
+      summary: Hide or show a review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStatusBody"
+      responses:
+        "200":
+          description: Updated review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  # Messages
+  /messages/conversations:
+    get:
+      operationId: listConversations
+      tags: [messages]
+      summary: List all conversations
+      responses:
+        "200":
+          description: Conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+
+  /messages/conversations/{id}/messages:
+    get:
+      operationId: getConversationMessages
+      tags: [messages]
+      summary: Get messages in a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+
+  # Notifications
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: List notifications
+      parameters:
+        - name: unreadOnly
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/{id}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+
+  /notifications/read-all:
+    patch:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updated:
+                    type: integer
+                required:
+                  - updated
+
+  # Public website endpoints
+  /public/stats:
+    get:
+      operationId: getPublicStats
+      tags: [dashboard]
+      summary: Get public platform statistics for landing page
+      responses:
+        "200":
+          description: Public stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicStats"
+
+  /public/tutors/{id}/availability:
+    get:
+      operationId: getPublicTutorAvailability
+      tags: [tutors]
+      summary: Get tutor available time slots
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: date
+          in: query
+          schema:
+            type: string
+            description: Date in YYYY-MM-DD format
+      responses:
+        "200":
+          description: Available time slots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorAvailability"
+
+  # Student auth
+  /auth/student/register:
+    post:
+      operationId: registerStudent
+      tags: [students]
+      summary: Register a new student account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterStudentBody"
+      responses:
+        "201":
+          description: Registered student with token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "409":
+          description: Email already in use
+
+  /auth/student/login:
+    post:
+      operationId: loginStudent
+      tags: [students]
+      summary: Login as a student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in student with token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/student/me:
+    get:
+      operationId: getStudentProfile
+      tags: [students]
+      summary: Get current student profile
+      responses:
+        "200":
+          description: Current student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+        "401":
+          description: Unauthorized
+    patch:
+      operationId: updateStudentProfile
+      tags: [students]
+      summary: Update current student profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStudentProfileBody"
+      responses:
+        "200":
+          description: Updated student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+        "401":
+          description: Unauthorized
+
+  /auth/student/bookings:
+    get:
+      operationId: getStudentBookings
+      tags: [bookings]
+      summary: Get current student's bookings
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, upcoming, completed, cancelled]
+      responses:
+        "200":
+          description: Student bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+        "401":
+          description: Unauthorized
+
+  /auth/student/bookings/{id}/note:
+    patch:
+      operationId: updateBookingNote
+      tags: [bookings]
+      summary: Add/update student note on a booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBookingNoteBody"
+      responses:
+        "200":
+          description: Updated booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "401":
+          description: Unauthorized
+
+  /auth/student/conversations:
+    get:
+      operationId: getStudentConversations
+      tags: [messages]
+      summary: Get current student's conversations
+      responses:
+        "200":
+          description: Student conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+        "401":
+          description: Unauthorized
+
+  /auth/student/conversations/{id}/messages:
+    get:
+      operationId: getStudentConversationMessages
+      tags: [messages]
+      summary: Get messages in student conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: sendStudentMessage
+      tags: [messages]
+      summary: Send message in student conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageBody"
+      responses:
+        "201":
+          description: Sent message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "401":
+          description: Unauthorized
+
+  /auth/student/reviews:
+    get:
+      operationId: getStudentReviews
+      tags: [reviews]
+      summary: Get reviews the student can submit (completed sessions)
+      responses:
+        "200":
+          description: Pending reviews
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentReviewsResponse"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: submitStudentReview
+      tags: [reviews]
+      summary: Submit a review for a completed session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewBody"
+      responses:
+        "201":
+          description: Created review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+        "401":
+          description: Unauthorized
+
+  /auth/student/checkout:
+    post:
+      operationId: studentCheckout
+      tags: [bookings]
+      summary: Process student booking checkout (mock payment)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentCheckoutBody"
+      responses:
+        "201":
+          description: Booking created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateBookingResponse"
+        "401":
+          description: Unauthorized
+        "409":
+          description: Booking time conflict
+
+  # Settings
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get platform settings
+      responses:
+        "200":
+          description: Platform settings as key-value map
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformSettings"
+    patch:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update platform settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformSettings"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformSettings"
+
+  # Auth (Student Portal - legacy routes)
+  /auth/register:
+    post:
+      operationId: registerStudentPortal
+      tags: [auth]
+      summary: Register a new student account (portal)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterStudentBody"
+      responses:
+        "201":
+          description: Created account with JWT token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "409":
+          description: Email already registered
+
+  /auth/login:
+    post:
+      operationId: loginStudentPortal
+      tags: [auth]
+      summary: Login as a student (portal)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginStudentBody"
+      responses:
+        "200":
+          description: JWT token and student info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  # Tutor Availability
+  /tutors/{id}/availability:
+    get:
+      operationId: getTutorAvailability
+      tags: [tutors]
+      summary: Get tutor availability slots (public)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Availability slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AvailabilitySlot"
+    put:
+      operationId: updateTutorAvailability
+      tags: [tutors]
+      summary: Set tutor availability slots (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAvailabilityBody"
+      responses:
+        "200":
+          description: Updated slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AvailabilitySlot"
+
+  # Student Portal (JWT protected)
+  /portal/me:
+    get:
+      operationId: getMyProfile
+      tags: [portal]
+      summary: Get current student profile
+      security:
+        - studentBearerAuth: []
+      responses:
+        "200":
+          description: Student profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+        "401":
+          description: Unauthorized
+
+  /portal/bookings:
+    get:
+      operationId: getMyBookings
+      tags: [portal]
+      summary: Get current student bookings
+      security:
+        - studentBearerAuth: []
+      responses:
+        "200":
+          description: List of bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+        "401":
+          description: Unauthorized
+
+  /portal/bookings/{id}:
+    patch:
+      operationId: updateMyBooking
+      tags: [portal]
+      summary: Update booking notes
+      security:
+        - studentBearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBookingNotesBody"
+      responses:
+        "200":
+          description: Updated booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /portal/bookings/{id}/cancel:
+    post:
+      operationId: cancelMyBooking
+      tags: [portal]
+      summary: Cancel a booking
+      security:
+        - studentBearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelMyBookingBody"
+      responses:
+        "200":
+          description: Cancelled booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /portal/checkout:
+    post:
+      operationId: checkout
+      tags: [portal]
+      summary: Book a session and simulate card payment
+      security:
+        - studentBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutBody"
+      responses:
+        "201":
+          description: Confirmed booking with payment details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutResponse"
+
+  /portal/reviews:
+    post:
+      operationId: submitReview
+      tags: [portal]
+      summary: Submit a review for a completed booking
+      security:
+        - studentBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitReviewBody"
+      responses:
+        "201":
+          description: Submitted review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  /portal/conversations:
+    get:
+      operationId: getMyConversations
+      tags: [portal]
+      summary: Get conversations for current student
+      security:
+        - studentBearerAuth: []
+      responses:
+        "200":
+          description: Conversations list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+
+  /portal/conversations/{conversationId}/messages:
+    post:
+      operationId: sendMessage
+      tags: [portal]
+      summary: Send a message in a conversation
+      security:
+        - studentBearerAuth: []
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageBody"
+      responses:
+        "201":
+          description: Sent message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
 components:
+  securitySchemes:
+    studentBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
+    PublicStats:
+      type: object
+      properties:
+        totalTutors:
+          type: integer
+        totalStudents:
+          type: integer
+        totalBookings:
+          type: integer
+        totalSubjects:
+          type: integer
+      required:
+        - totalTutors
+        - totalStudents
+        - totalBookings
+        - totalSubjects
+
+    TutorAvailability:
+      type: object
+      properties:
+        tutorId:
+          type: integer
+        availableSlots:
+          type: array
+          items:
+            type: string
+        unavailableDates:
+          type: array
+          items:
+            type: string
+      required:
+        - tutorId
+        - availableSlots
+        - unavailableDates
+
+    RegisterStudentBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        password:
+          type: string
+      required:
+        - name
+        - email
+        - password
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        student:
+          $ref: "#/components/schemas/Student"
+        token:
+          type: string
+      required:
+        - student
+        - token
+
+    UpdateStudentProfileBody:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        avatarUrl:
+          type: string
+          nullable: true
+
+    UpdateBookingNoteBody:
+      type: object
+      properties:
+        notes:
+          type: string
+      required:
+        - notes
+
+    SendMessageBody:
+      type: object
+      properties:
+        content:
+          type: string
+      required:
+        - content
+
+    StudentReviewsResponse:
+      type: object
+      properties:
+        pendingReviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/Booking"
+        submittedReviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/Review"
+      required:
+        - pendingReviews
+        - submittedReviews
+
+    StudentCheckoutBody:
+      type: object
+      properties:
+        tutorId:
+          type: integer
+        date:
+          type: string
+        duration:
+          type: integer
+        sessionType:
+          type: string
+          enum: [online, in_person]
+        notes:
+          type: string
+          nullable: true
+        cardNumber:
+          type: string
+        cardHolder:
+          type: string
+        expiryDate:
+          type: string
+        cvv:
+          type: string
+      required:
+        - tutorId
+        - date
+        - duration
+        - sessionType
+        - cardNumber
+        - cardHolder
+        - expiryDate
+        - cvv
+
+    PlatformSettings:
+      type: object
+      additionalProperties:
+        type: string
+      description: Platform settings as key-value pairs
+
+    RegisterStudentBody:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          nullable: true
+        password:
+          type: string
+          minLength: 6
+      required:
+        - name
+        - email
+        - password
+
+    LoginStudentBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        student:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            email:
+              type: string
+            phone:
+              type: string
+              nullable: true
+            createdAt:
+              type: string
+          required:
+            - id
+            - name
+            - email
+            - createdAt
+      required:
+        - token
+        - student
+
+    AvailabilitySlot:
+      type: object
+      properties:
+        id:
+          type: integer
+        tutorId:
+          type: integer
+        dayOfWeek:
+          type: integer
+          minimum: 0
+          maximum: 6
+        startTime:
+          type: string
+          description: "HH:MM format"
+        endTime:
+          type: string
+          description: "HH:MM format"
+        isActive:
+          type: boolean
+      required:
+        - id
+        - tutorId
+        - dayOfWeek
+        - startTime
+        - endTime
+        - isActive
+
+    UpdateAvailabilityBody:
+      type: object
+      properties:
+        slots:
+          type: array
+          items:
+            type: object
+            properties:
+              dayOfWeek:
+                type: integer
+                minimum: 0
+                maximum: 6
+              startTime:
+                type: string
+              endTime:
+                type: string
+              isActive:
+                type: boolean
+                default: true
+            required:
+              - dayOfWeek
+              - startTime
+              - endTime
+      required:
+        - slots
+
+    UpdateBookingNotesBody:
+      type: object
+      properties:
+        notes:
+          type: string
+          nullable: true
+
+    CancelMyBookingBody:
+      type: object
+      properties:
+        reason:
+          type: string
+
+    CheckoutBody:
+      type: object
+      properties:
+        tutorId:
+          type: integer
+        date:
+          type: string
+          description: Date string (YYYY-MM-DD)
+        time:
+          type: string
+          description: "Time string (HH:MM)"
+          nullable: true
+        duration:
+          type: integer
+          description: Duration in minutes
+          minimum: 30
+          maximum: 480
+        sessionType:
+          type: string
+          enum: [online, in_person]
+          default: online
+        cardNumber:
+          type: string
+          description: Card number (13-19 digits)
+        cardExpiry:
+          type: string
+          description: "Expiry in MM/YY format"
+        cardCvv:
+          type: string
+          description: 3-4 digit CVV
+        notes:
+          type: string
+          nullable: true
+      required:
+        - tutorId
+        - date
+        - duration
+        - cardNumber
+        - cardExpiry
+        - cardCvv
+
+    CheckoutResponse:
+      type: object
+      properties:
+        booking:
+          $ref: "#/components/schemas/Booking"
+        payment:
+          type: object
+          properties:
+            id:
+              type: integer
+            amount:
+              type: number
+            cardLastFour:
+              type: string
+            status:
+              type: string
+            createdAt:
+              type: string
+          required:
+            - id
+            - amount
+            - cardLastFour
+            - status
+            - createdAt
+      required:
+        - booking
+        - payment
+
+    SubmitReviewBody:
+      type: object
+      properties:
+        bookingId:
+          type: integer
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          minLength: 1
+      required:
+        - bookingId
+        - rating
+        - comment
+
+    SendMessageBody:
+      type: object
+      properties:
+        content:
+          type: string
+          minLength: 1
+      required:
+        - content
+
     HealthStatus:
       type: object
       properties:
@@ -34,3 +2073,1049 @@ components:
       required:
         - status
 
+    DashboardStats:
+      type: object
+      properties:
+        totalTutors:
+          type: integer
+        totalStudents:
+          type: integer
+        totalBookings:
+          type: integer
+        totalRevenue:
+          type: number
+        monthlyRevenue:
+          type: number
+        pendingTutors:
+          type: integer
+        activeBookings:
+          type: integer
+        completionRate:
+          type: number
+      required:
+        - totalTutors
+        - totalStudents
+        - totalBookings
+        - totalRevenue
+        - monthlyRevenue
+        - pendingTutors
+        - activeBookings
+        - completionRate
+
+    ChartDataPoint:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: number
+        date:
+          type: string
+      required:
+        - label
+        - value
+        - date
+
+    TopTutorSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        subject:
+          type: string
+        rating:
+          type: number
+        totalBookings:
+          type: integer
+        totalRevenue:
+          type: number
+        avatarUrl:
+          type: string
+          nullable: true
+      required:
+        - id
+        - name
+        - subject
+        - rating
+        - totalBookings
+        - totalRevenue
+
+    Tutor:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        subject:
+          type: string
+        bio:
+          type: string
+          nullable: true
+        rating:
+          type: number
+        totalBookings:
+          type: integer
+        status:
+          type: string
+          enum: [active, pending, rejected]
+        hourlyRate:
+          type: number
+        sessionPrice:
+          type: number
+          nullable: true
+        commissionRate:
+          type: number
+        avatarUrl:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - subject
+        - rating
+        - totalBookings
+        - status
+        - hourlyRate
+        - commissionRate
+        - createdAt
+
+    TutorDetail:
+      allOf:
+        - $ref: "#/components/schemas/Tutor"
+        - type: object
+          properties:
+            qualifications:
+              type: string
+              nullable: true
+            experience:
+              type: integer
+              nullable: true
+            availableOnline:
+              type: boolean
+            availableInPerson:
+              type: boolean
+            schedule:
+              type: array
+              items:
+                $ref: "#/components/schemas/ScheduleSlot"
+            reviews:
+              type: array
+              items:
+                $ref: "#/components/schemas/Review"
+          required:
+            - availableOnline
+            - availableInPerson
+            - schedule
+            - reviews
+
+    TutorListResponse:
+      type: object
+      properties:
+        tutors:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tutor"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - tutors
+        - total
+        - page
+        - limit
+
+    CreateTutorBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        subject:
+          type: string
+        bio:
+          type: string
+          nullable: true
+        hourlyRate:
+          type: number
+        sessionPrice:
+          type: number
+          nullable: true
+        commissionRate:
+          type: number
+        qualifications:
+          type: string
+          nullable: true
+        experience:
+          type: integer
+          nullable: true
+        availableOnline:
+          type: boolean
+        availableInPerson:
+          type: boolean
+      required:
+        - name
+        - email
+        - subject
+        - hourlyRate
+        - availableOnline
+        - availableInPerson
+
+    UpdateTutorBody:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        subject:
+          type: string
+        bio:
+          type: string
+          nullable: true
+        hourlyRate:
+          type: number
+        sessionPrice:
+          type: number
+          nullable: true
+        commissionRate:
+          type: number
+        qualifications:
+          type: string
+          nullable: true
+        experience:
+          type: integer
+          nullable: true
+        availableOnline:
+          type: boolean
+        availableInPerson:
+          type: boolean
+
+    UpdateStatusBody:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    TutorEarnings:
+      type: object
+      properties:
+        total:
+          type: number
+        thisMonth:
+          type: number
+        pendingWithdrawal:
+          type: number
+        lastPayout:
+          type: number
+          nullable: true
+      required:
+        - total
+        - thisMonth
+        - pendingWithdrawal
+
+    ScheduleSlot:
+      type: object
+      properties:
+        id:
+          type: integer
+        dayOfWeek:
+          type: integer
+        startTime:
+          type: string
+        endTime:
+          type: string
+        isAvailable:
+          type: boolean
+      required:
+        - id
+        - dayOfWeek
+        - startTime
+        - endTime
+        - isAvailable
+
+    Student:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        totalBookings:
+          type: integer
+        totalPaid:
+          type: number
+        status:
+          type: string
+          enum: [active, banned]
+        avatarUrl:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - totalBookings
+        - totalPaid
+        - status
+        - createdAt
+
+    StudentDetail:
+      allOf:
+        - $ref: "#/components/schemas/Student"
+        - type: object
+          properties:
+            recentBookings:
+              type: array
+              items:
+                $ref: "#/components/schemas/Booking"
+          required:
+            - recentBookings
+
+    StudentListResponse:
+      type: object
+      properties:
+        students:
+          type: array
+          items:
+            $ref: "#/components/schemas/Student"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - students
+        - total
+        - page
+        - limit
+
+    CreateStudentBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+      required:
+        - name
+        - email
+
+    Booking:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        tutorId:
+          type: integer
+        studentName:
+          type: string
+        tutorName:
+          type: string
+        subject:
+          type: string
+        date:
+          type: string
+        duration:
+          type: integer
+        price:
+          type: number
+        sessionType:
+          type: string
+          enum: [online, in_person]
+        status:
+          type: string
+          enum: [requested, pending, confirmed, completed, cancelled, rejected]
+        notes:
+          type: string
+          nullable: true
+        recurrenceType:
+          type: string
+          enum: [none, weekly, monthly]
+        recurrenceCount:
+          type: integer
+        parentBookingId:
+          type: integer
+          nullable: true
+        cancellationReason:
+          type: string
+          nullable: true
+        refundAmount:
+          type: number
+          nullable: true
+        refundStatus:
+          type: string
+          enum: [none, full, partial]
+        studentPackageId:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - tutorId
+        - studentName
+        - tutorName
+        - subject
+        - date
+        - duration
+        - price
+        - sessionType
+        - status
+        - recurrenceType
+        - recurrenceCount
+        - refundStatus
+        - createdAt
+
+    BookingHistoryEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        bookingId:
+          type: integer
+        changedBy:
+          type: string
+        fromStatus:
+          type: string
+          nullable: true
+        toStatus:
+          type: string
+        note:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - bookingId
+        - changedBy
+        - toStatus
+        - createdAt
+
+    CancelBookingBody:
+      type: object
+      properties:
+        reason:
+          type: string
+      required:
+        - reason
+
+    CancelPreview:
+      type: object
+      properties:
+        refundAmount:
+          type: number
+        refundStatus:
+          type: string
+          enum: [none, full, partial]
+        bookingPrice:
+          type: number
+        hoursUntilSession:
+          type: number
+      required:
+        - refundAmount
+        - refundStatus
+        - bookingPrice
+        - hoursUntilSession
+
+    StudentPackage:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        packageId:
+          type: integer
+        packageName:
+          type: string
+        remainingSessions:
+          type: integer
+        totalSessions:
+          type: integer
+        purchasedAt:
+          type: string
+        expiresAt:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+      required:
+        - id
+        - studentId
+        - packageId
+        - packageName
+        - remainingSessions
+        - totalSessions
+        - purchasedAt
+        - isActive
+
+    PurchaseStudentPackageBody:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        packageId:
+          type: integer
+      required:
+        - studentId
+        - packageId
+
+    CreateReviewBody:
+      type: object
+      properties:
+        bookingId:
+          type: integer
+        tutorId:
+          type: integer
+        studentId:
+          type: integer
+        rating:
+          type: integer
+        comment:
+          type: string
+          nullable: true
+      required:
+        - bookingId
+        - tutorId
+        - studentId
+        - rating
+
+    BookingListResponse:
+      type: object
+      properties:
+        bookings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Booking"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - bookings
+        - total
+        - page
+        - limit
+
+    CreateBookingBody:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        tutorId:
+          type: integer
+        date:
+          type: string
+        duration:
+          type: integer
+        sessionType:
+          type: string
+          enum: [online, in_person]
+        notes:
+          type: string
+          nullable: true
+        recurrenceType:
+          type: string
+          enum: [none, weekly, monthly]
+        recurrenceCount:
+          type: integer
+        studentPackageId:
+          type: integer
+          nullable: true
+      required:
+        - studentId
+        - tutorId
+        - date
+        - duration
+        - sessionType
+
+    CreateBookingResponse:
+      type: object
+      properties:
+        booking:
+          $ref: "#/components/schemas/Booking"
+        recurrences:
+          type: array
+          items:
+            $ref: "#/components/schemas/Booking"
+      required:
+        - booking
+        - recurrences
+
+    Package:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        sessions:
+          type: integer
+        price:
+          type: number
+        validityDays:
+          type: integer
+        packageType:
+          type: string
+          enum: [general, tutor_specific]
+        tutorId:
+          type: integer
+          nullable: true
+        tutorName:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        description:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - sessions
+        - price
+        - validityDays
+        - packageType
+        - isActive
+        - createdAt
+
+    CreatePackageBody:
+      type: object
+      properties:
+        name:
+          type: string
+        sessions:
+          type: integer
+        price:
+          type: number
+        validityDays:
+          type: integer
+        packageType:
+          type: string
+          enum: [general, tutor_specific]
+        tutorId:
+          type: integer
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+      required:
+        - name
+        - sessions
+        - price
+        - validityDays
+        - packageType
+        - isActive
+
+    FinanceSummary:
+      type: object
+      properties:
+        platformRevenue:
+          type: number
+        tutorEarnings:
+          type: number
+        commissionRate:
+          type: number
+        pendingWithdrawals:
+          type: number
+        totalTransactions:
+          type: integer
+        thisMonthRevenue:
+          type: number
+        lastMonthRevenue:
+          type: number
+      required:
+        - platformRevenue
+        - tutorEarnings
+        - commissionRate
+        - pendingWithdrawals
+        - totalTransactions
+        - thisMonthRevenue
+        - lastMonthRevenue
+
+    CommissionSettings:
+      type: object
+      properties:
+        commissionRate:
+          type: number
+      required:
+        - commissionRate
+
+    UpdateCommissionBody:
+      type: object
+      properties:
+        commissionRate:
+          type: number
+          minimum: 0
+          maximum: 100
+      required:
+        - commissionRate
+
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [payment, withdrawal, refund, commission]
+        amount:
+          type: number
+        description:
+          type: string
+        relatedEntityId:
+          type: integer
+          nullable: true
+        relatedEntityType:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - type
+        - amount
+        - description
+        - createdAt
+
+    TransactionListResponse:
+      type: object
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - transactions
+        - total
+        - page
+        - limit
+
+    Withdrawal:
+      type: object
+      properties:
+        id:
+          type: integer
+        tutorId:
+          type: integer
+        tutorName:
+          type: string
+        amount:
+          type: number
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        requestedAt:
+          type: string
+        processedAt:
+          type: string
+          nullable: true
+      required:
+        - id
+        - tutorId
+        - tutorName
+        - amount
+        - status
+        - requestedAt
+
+    RevenueReport:
+      type: object
+      properties:
+        period:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartDataPoint"
+        totalRevenue:
+          type: number
+        growthRate:
+          type: number
+      required:
+        - period
+        - data
+        - totalRevenue
+        - growthRate
+
+    TutorReportItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        subject:
+          type: string
+        totalBookings:
+          type: integer
+        revenue:
+          type: number
+        rating:
+          type: number
+        completionRate:
+          type: number
+        avatarUrl:
+          type: string
+          nullable: true
+      required:
+        - id
+        - name
+        - subject
+        - totalBookings
+        - revenue
+        - rating
+        - completionRate
+
+    StudentReportItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        totalBookings:
+          type: integer
+        totalSpent:
+          type: number
+        averageSessionsPerMonth:
+          type: number
+        favoriteSubject:
+          type: string
+          nullable: true
+        avatarUrl:
+          type: string
+          nullable: true
+      required:
+        - id
+        - name
+        - totalBookings
+        - totalSpent
+        - averageSessionsPerMonth
+
+    SubjectReportItem:
+      type: object
+      properties:
+        subject:
+          type: string
+        totalBookings:
+          type: integer
+        totalRevenue:
+          type: number
+        totalTutors:
+          type: integer
+        averageRating:
+          type: number
+        demandPercentage:
+          type: number
+      required:
+        - subject
+        - totalBookings
+        - totalRevenue
+        - totalTutors
+        - averageRating
+        - demandPercentage
+
+    PerformanceReport:
+      type: object
+      properties:
+        cancellationRate:
+          type: number
+        completionRate:
+          type: number
+        averageSessionPrice:
+          type: number
+        averageRating:
+          type: number
+        totalOnlineSessions:
+          type: integer
+        totalInPersonSessions:
+          type: integer
+      required:
+        - cancellationRate
+        - completionRate
+        - averageSessionPrice
+        - averageRating
+        - totalOnlineSessions
+        - totalInPersonSessions
+
+    Review:
+      type: object
+      properties:
+        id:
+          type: integer
+        tutorId:
+          type: integer
+        studentId:
+          type: integer
+        tutorName:
+          type: string
+        studentName:
+          type: string
+        rating:
+          type: integer
+        comment:
+          type: string
+        isVisible:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - tutorId
+        - studentId
+        - tutorName
+        - studentName
+        - rating
+        - comment
+        - isVisible
+        - createdAt
+
+    ReviewListResponse:
+      type: object
+      properties:
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/Review"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - reviews
+        - total
+        - page
+        - limit
+
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        tutorId:
+          type: integer
+        studentName:
+          type: string
+        tutorName:
+          type: string
+        lastMessage:
+          type: string
+          nullable: true
+        lastMessageAt:
+          type: string
+          nullable: true
+        unreadCount:
+          type: integer
+      required:
+        - id
+        - studentId
+        - tutorId
+        - studentName
+        - tutorName
+        - unreadCount
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversationId:
+          type: integer
+        senderId:
+          type: integer
+        senderType:
+          type: string
+          enum: [student, tutor]
+        content:
+          type: string
+        sentAt:
+          type: string
+        isRead:
+          type: boolean
+      required:
+        - id
+        - conversationId
+        - senderId
+        - senderType
+        - content
+        - sentAt
+        - isRead
+
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [new_booking, new_tutor, payment, cancellation, review, withdrawal]
+        title:
+          type: string
+        message:
+          type: string
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+        relatedEntityId:
+          type: integer
+          nullable: true
+      required:
+        - id
+        - type
+        - title
+        - message
+        - isRead
+        - createdAt

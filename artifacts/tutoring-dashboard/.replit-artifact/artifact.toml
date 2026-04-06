@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/admin/"
+title = "لوحة تحكم منصة الدروس الخصوصية"
+version = "1.0.0"
+id = "artifacts/tutoring-dashboard"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/admin/" ]
+localPort = 24309
+
+[services.development]
+run = "pnpm --filter @workspace/tutoring-dashboard run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/tutoring-dashboard", "run", "build" ]
+publicDir = "artifacts/tutoring-dashboard/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24309"
+BASE_PATH = "/admin/"

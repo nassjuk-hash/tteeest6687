@@ -770,6 +770,37 @@ router.get("/auth/student/my-payments", requireStudent, async (req, res): Promis
 /* ─────────────────────────────────────────────
    MEMBER DASHBOARD: REQUEST CANCEL AUTO-RENEWAL
 ───────────────────────────────────────────── */
+/* ── Student self-enroll in a course ── */
+router.post("/auth/student/enroll-course", requireStudent, async (req, res): Promise<void> => {
+  const student = (req as any).student as typeof studentsTable.$inferSelect;
+  const { courseId } = req.body;
+  if (!courseId || typeof courseId !== "number") {
+    res.status(400).json({ error: "courseId مطلوب" }); return;
+  }
+  const [course] = await db.select().from(coursesTable).where(eq(coursesTable.id, courseId));
+  if (!course) { res.status(404).json({ error: "الكورس غير موجود" }); return; }
+
+  const existing = await db.select().from(courseEnrollmentsTable).where(
+    and(eq(courseEnrollmentsTable.studentId, student.id), eq(courseEnrollmentsTable.courseId, courseId), eq(courseEnrollmentsTable.status, "active"))
+  );
+  if (existing.length > 0) { res.status(409).json({ error: "أنت مسجل مسبقاً في هذا الكورس" }); return; }
+
+  const [enrollment] = await db.insert(courseEnrollmentsTable).values({
+    studentId: student.id, courseId, enrolledBy: "self", status: "active", progress: 0,
+  }).returning();
+  res.status(201).json({ ...enrollment, enrolledAt: enrollment.enrolledAt.toISOString(), completedAt: null, expiresAt: null });
+});
+
+/* ── Check enrollment status ── */
+router.get("/auth/student/enrollment-status/:courseId", requireStudent, async (req, res): Promise<void> => {
+  const student = (req as any).student as typeof studentsTable.$inferSelect;
+  const courseId = parseInt(req.params.courseId, 10);
+  const [enrollment] = await db.select().from(courseEnrollmentsTable).where(
+    and(eq(courseEnrollmentsTable.studentId, student.id), eq(courseEnrollmentsTable.courseId, courseId), eq(courseEnrollmentsTable.status, "active"))
+  );
+  res.json({ enrolled: !!enrollment, enrollment: enrollment ?? null });
+});
+
 router.post("/auth/student/request-cancel-renewal", requireStudent, async (req, res): Promise<void> => {
   const student = (req as any).student as typeof studentsTable.$inferSelect;
   try {

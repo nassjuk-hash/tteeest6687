@@ -44,6 +44,7 @@ import TrialStatusPage from "@/pages/trial-status";
 import ContactPage from "@/pages/contact";
 import LibraryPage from "@/pages/library";
 import CoursesPage from "@/pages/courses";
+import CourseDetailPage from "@/pages/course-detail";
 import ChatWidget from "@/components/ChatWidget";
 
 const queryClient = new QueryClient({
@@ -139,6 +140,7 @@ function Router() {
       <Route path="/contact" component={ContactPage} />
       <Route path="/library" component={LibraryPage} />
       <Route path="/courses" component={CoursesPage} />
+      <Route path="/courses/:id" component={CourseDetailPage} />
       <Route component={NotFound} />
     </Switch>
   );

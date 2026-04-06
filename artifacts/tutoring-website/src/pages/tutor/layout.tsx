@@ -236,7 +236,7 @@ export default function TutorDashboardLayout({ children }: { children: React.Rea
             <div className="flex items-center gap-2.5">
               <img
                 src={`${import.meta.env.BASE_URL}logo.png`}
-                alt="مستر جاهز"
+                alt="WACML"
                 className="h-8 w-auto object-contain brightness-0 invert"
               />
             </div>

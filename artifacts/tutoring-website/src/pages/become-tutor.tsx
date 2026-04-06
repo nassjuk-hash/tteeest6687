@@ -13,25 +13,25 @@ import {
 } from "lucide-react";
 
 const BENEFITS = [
-  { icon: DollarSign, title: "دخل ثابت ومرن", desc: "حدد ساعاتك وأسعارك بنفسك. آلاف المدرسين يكسبون أكثر من 5000 ريال شهرياً." },
-  { icon: Users, title: "وصول لآلاف الطلاب", desc: "منصتنا تضم أكثر من 50,000 طالب يبحثون عن مدرسين متميزين كل يوم." },
-  { icon: Globe, title: "تدريس أونلاين", desc: "درّس من أي مكان في العالم بدون قيود جغرافية مع أدوات تفاعلية متطورة." },
-  { icon: Shield, title: "دفع مضمون وآمن", desc: "نضمن لك الدفع في الموعد المحدد لكل جلسة تدريبية تكملها." },
-  { icon: TrendingUp, title: "بناء سمعتك المهنية", desc: "احصل على تقييمات من طلابك وابنِ ملفاً شخصياً احترافياً يميزك." },
-  { icon: Heart, title: "دعم متواصل", desc: "فريق دعم متخصص يساعدك في كل خطوة ويوفر لك الموارد التعليمية." },
+  { icon: DollarSign, title: "عائد مهني مجزٍ", desc: "قدم استشاراتك وخبرتك الطبية واحصل على مكافآت مجزية وفق جدولك المرن." },
+  { icon: Users, title: "وصول لمجتمع طبي واسع", desc: "منصتنا تضم مئات المهنيين الطبيين والمؤسسات الصحية من غرب آسيا." },
+  { icon: Globe, title: "استشارات عن بُعد", desc: "قدم خدماتك ومحتواك التعليمي الطبي من أي مكان في العالم بدون قيود." },
+  { icon: Shield, title: "اعتراف مهني معتمد", desc: "احصل على شهادات معتمدة وساعات CME تُعزز مسيرتك المهنية الطبية." },
+  { icon: TrendingUp, title: "بناء سمعتك الطبية", desc: "أنشئ ملفاً شخصياً احترافياً يُبرز خبرتك وتخصصك أمام المؤسسات والمرضى." },
+  { icon: Heart, title: "دعم متواصل", desc: "فريق WACML يدعمك في كل خطوة ويوفر لك الموارد والأدوات المتخصصة." },
 ];
 
 const STEPS = [
-  { num: "01", title: "أرسل طلبك", desc: "أكمل النموذج أدناه بمعلوماتك ومؤهلاتك وخبراتك التدريسية." },
-  { num: "02", title: "مراجعة الفريق", desc: "يراجع فريقنا طلبك خلال 48 ساعة ويتواصل معك للتحقق من المعلومات." },
-  { num: "03", title: "ابدأ التدريس", desc: "بعد القبول تحصل على وصول كامل للوحة التحكم وتبدأ تلقي الحجوزات فوراً." },
+  { num: "01", title: "أرسل طلبك", desc: "أكمل النموذج أدناه بمعلوماتك الشخصية ومؤهلاتك وتخصصك الطبي." },
+  { num: "02", title: "مراجعة الفريق", desc: "يراجع فريق WACML طلبك خلال 48 ساعة ويتواصل معك للتحقق من البيانات." },
+  { num: "03", title: "ابدأ كخبير", desc: "بعد القبول تحصل على وصول كامل لبوابة الخبراء وتبدأ تلقي الجلسات الاستشارية." },
 ];
 
 const STATS = [
-  { value: "+12,000", label: "مدرس نشط" },
-  { value: "+50,000", label: "طالب مسجل" },
+  { value: "+900", label: "ساعة CME معتمدة" },
+  { value: "+3", label: "خبير طبي معتمد" },
   { value: "4.9/5", label: "متوسط التقييم" },
-  { value: "+1M", label: "جلسة منجزة" },
+  { value: "+37", label: "برنامج تدريبي" },
 ];
 
 /* Fallback data while API loads */
@@ -159,14 +159,14 @@ export default function BecomeTutor() {
         <div className="relative max-w-6xl mx-auto px-4 text-center">
           <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur border border-white/20 rounded-full px-4 py-1.5 text-sm mb-6">
             <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
-            <span>انضم لأكثر من 12,000 مدرس متميز</span>
+            <span>انضم لشبكة خبراء المسؤولية الطبية في غرب آسيا</span>
           </div>
           <h1 className="text-4xl md:text-6xl font-black leading-tight mb-6">
-            شارك علمك<br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-l from-yellow-300 to-amber-400">وابنِ مستقبلك</span>
+            شارك خبرتك الطبية<br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-l from-yellow-300 to-amber-400">مع WACML</span>
           </h1>
           <p className="text-blue-200 text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed">
-            أصبح مدرساً على منصة مستر جاهز وساعد آلاف الطلاب في تحقيق أهدافهم الأكاديمية مع تحقيق دخل ثابت ومرن من أي مكان.
+            انضم كخبير طبي معتمد على منصة WACML وساهم في رفع معايير المسؤولية الطبية وتطوير المهنيين الصحيين في المنطقة.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <button
@@ -174,7 +174,7 @@ export default function BecomeTutor() {
               className="inline-flex items-center gap-2 bg-white text-blue-900 font-bold px-8 py-4 rounded-2xl shadow-2xl shadow-blue-950/40 hover:scale-105 transition-transform text-lg"
             >
               <BookOpen className="w-5 h-5" />
-              سجل الآن
+              سجل كخبير
             </button>
             <a
               href="#how-it-works"
@@ -205,13 +205,13 @@ export default function BecomeTutor() {
           <div className="text-center mb-16">
             <div className="inline-flex items-center gap-2 bg-primary/10 text-primary rounded-full px-4 py-1.5 text-sm font-semibold mb-4">
               <Lightbulb className="w-4 h-4" />
-              لماذا مستر جاهز؟
+              لماذا WACML؟
             </div>
             <h2 className="text-3xl md:text-4xl font-black text-slate-900 mb-4">
-              كل ما تحتاجه لتنجح كمدرس
+              كل ما تحتاجه لتنجح كخبير طبي
             </h2>
             <p className="text-slate-600 text-lg max-w-xl mx-auto">
-              نوفر لك الأدوات والطلاب والدعم اللازم لتبني مسيرة تدريسية ناجحة
+              نوفر لك الأدوات والمجتمع الطبي والدعم اللازم لتبني مسيرة مهنية طبية متميزة
             </p>
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -260,14 +260,14 @@ export default function BecomeTutor() {
       <section className="py-24 bg-gradient-to-bl from-blue-50 to-indigo-50">
         <div className="max-w-5xl mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-black text-slate-900 mb-3">مدرسونا يشاركون تجربتهم</h2>
-            <p className="text-slate-600">انضم لآلاف المدرسين الناجحين على منصتنا</p>
+            <h2 className="text-3xl font-black text-slate-900 mb-3">خبراؤنا يشاركون تجربتهم</h2>
+            <p className="text-slate-600">انضم لشبكة الخبراء الطبيين المعتمدين في WACML</p>
           </div>
           <div className="grid md:grid-cols-3 gap-6">
             {[
-              { name: "أحمد الشمري", subject: "رياضيات - الثانوية", income: "7,200 ريال/شهر", quote: "المنصة غيرت حياتي! أدرّس من البيت وأكسب أكثر مما كنت أتوقع. الطلاب متعاونون والإدارة محترفة.", avatar: "أ" },
-              { name: "سارة القحطاني", subject: "لغة إنجليزية - جميع المراحل", income: "5,800 ريال/شهر", quote: "منذ انضمامي لمستر جاهز وأنا أعمل بشغف. الجدول مرن وأختار متى أدرّس حسب وقتي.", avatar: "س" },
-              { name: "خالد العتيبي", subject: "فيزياء وكيمياء", income: "9,500 ريال/شهر", quote: "أفضل قرار اتخذته. لوحة التحكم احترافية ومنظمة وأحصل على دفعاتي دائماً في الموعد.", avatar: "خ" },
+              { name: "د. أحمد الشمري", subject: "أمراض القلب والأوعية الدموية", income: "خبير معتمد", quote: "WACML منحتني منصة احترافية لمشاركة خبرتي في المسؤولية الطبية مع زملائي في المنطقة. التجربة ممتازة.", avatar: "أ" },
+              { name: "د. سارة القحطاني", subject: "الطب الشرعي والمسؤولية المهنية", income: "خبيرة معتمدة", quote: "منذ انضمامي لـ WACML وأنا أساهم في برامج CME المعتمدة. المنصة منظمة ومحترفة بامتياز.", avatar: "س" },
+              { name: "أ. خالد العتيبي", subject: "إدارة المخاطر الصحية", income: "خبير معتمد", quote: "أفضل قرار اتخذته مهنياً. البوابة الإلكترونية سهلة وفريق الدعم متعاون في كل خطوة.", avatar: "خ" },
             ].map(t => (
               <div key={t.name} className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
                 <div className="flex items-center gap-1 mb-4">
@@ -315,7 +315,7 @@ export default function BecomeTutor() {
               </div>
               <h3 className="text-2xl font-black text-slate-900 mb-3">تم إرسال طلبك بنجاح!</h3>
               <p className="text-slate-600 mb-6 leading-relaxed">
-                شكراً لاهتمامك بالانضمام إلى منصة مستر جاهز. سيتواصل معك فريقنا على بريدك الإلكتروني خلال 48 ساعة عمل.
+                شكراً لاهتمامك بالانضمام إلى شبكة خبراء WACML. سيتواصل معك فريقنا على بريدك الإلكتروني خلال 48 ساعة عمل لإتمام التحقق من مؤهلاتك.
               </p>
               <Link href="/">
                 <Button className="rounded-xl">

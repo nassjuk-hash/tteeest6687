@@ -42,23 +42,23 @@ function Badge({ count }: { count: number }) {
 }
 
 const navigation = [
-  { name: "الرئيسية",        href: "/",              icon: LayoutDashboard, badge: null as string | null },
-  { name: "المدرسين",         href: "/tutors",         icon: GraduationCap,   badge: null },
-  { name: "طلبات التقديم",   href: "/applications",   icon: ClipboardList,   badge: "applications" },
-  { name: "الطلاب",           href: "/students",       icon: Users,           badge: null },
-  { name: "الحصص التجريبية", href: "/trial-bookings", icon: FlaskConical,    badge: null },
-  { name: "المناهج والمواد", href: "/curricula",       icon: BookOpen,        badge: null },
-  { name: "الباقات",          href: "/packages",       icon: Package,         badge: null },
-  { name: "التقارير",         href: "/reports",        icon: BarChart3,       badge: null },
-  { name: "التقييمات",        href: "/reviews",        icon: Star,            badge: null },
-  { name: "الرسائل",          href: "/messages",       icon: MessageSquare,   badge: "messages" },
-  { name: "الإشعارات",        href: "/notifications",  icon: Bell,            badge: "notifications" },
-  { name: "تذاكر الدعم",     href: "/support",        icon: Ticket,          badge: "support" },
+  { name: "الرئيسية",               href: "/",              icon: LayoutDashboard, badge: null as string | null },
+  { name: "الخبراء الطبيون",         href: "/tutors",         icon: GraduationCap,   badge: null },
+  { name: "طلبات الانضمام",          href: "/applications",   icon: ClipboardList,   badge: "applications" },
+  { name: "الأعضاء",                 href: "/students",       icon: Users,           badge: null },
+  { name: "الجلسات الاستشارية",      href: "/trial-bookings", icon: FlaskConical,    badge: null },
+  { name: "البرامج الأكاديمية",      href: "/curricula",      icon: BookOpen,        badge: null },
+  { name: "خطط العضوية",             href: "/packages",       icon: Package,         badge: null },
+  { name: "التقارير",                href: "/reports",        icon: BarChart3,       badge: null },
+  { name: "التقييمات",               href: "/reviews",        icon: Star,            badge: null },
+  { name: "الرسائل",                 href: "/messages",       icon: MessageSquare,   badge: "messages" },
+  { name: "الإشعارات",               href: "/notifications",  icon: Bell,            badge: "notifications" },
+  { name: "تذاكر الدعم",            href: "/support",        icon: Ticket,          badge: "support" },
 ];
 
 const bookingsSubNav = [
-  { name: "التقويم",       href: "/bookings/calendar", icon: Calendar },
-  { name: "قائمة الحجوزات", href: "/bookings",          icon: List },
+  { name: "التقويم",         href: "/bookings/calendar", icon: Calendar },
+  { name: "قائمة الجلسات",   href: "/bookings",          icon: List },
 ];
 
 const financeSubNav = [
@@ -72,7 +72,7 @@ const membersSubNav = [
 ];
 
 const educationalSubNav = [
-  { name: "النظام التعليمي", href: "/educational-system", icon: Construction },
+  { name: "الأكاديمية الطبية", href: "/educational-system", icon: Construction },
 ];
 
 const crmSubNav = [
@@ -229,12 +229,16 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
       {/* Logo */}
       <div className="h-20 flex items-center justify-center border-b border-white/8 px-4">
         <Link href="/">
-          <div className="flex items-center justify-center cursor-pointer group bg-white/10 rounded-2xl px-3 py-1.5">
-            <img
-              src={`${import.meta.env.BASE_URL}logo.png`}
-              alt={settings.platformName || "مستر جاهز"}
-              className="h-12 w-auto object-contain group-hover:opacity-90 transition-opacity"
-            />
+          <div className="flex items-center gap-2.5 cursor-pointer group px-3 py-2">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-white/20 group-hover:bg-white/25 transition-colors flex-shrink-0">
+              <svg className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+            </div>
+            <div className="flex flex-col leading-none">
+              <span className="text-white font-black text-base tracking-tight">WACML</span>
+              <span className="text-white/50 text-[9px] font-medium">لوحة الإدارة</span>
+            </div>
           </div>
         </Link>
       </div>
@@ -258,7 +262,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
 
         <CollapseGroup
           icon={CalendarDays}
-          label="الحجوزات"
+          label="الجلسات والبرامج"
           isActive={isBookingsActive}
           isOpen={bookingsOpen}
           onToggle={() => setBookingsOpen((p) => !p)}
@@ -299,7 +303,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
 
         <CollapseGroup
           icon={School}
-          label="النظام التعليمي"
+          label="الأكاديمية الطبية"
           isActive={isEducationalActive}
           isOpen={educationalOpen}
           onToggle={() => setEducationalOpen((p) => !p)}

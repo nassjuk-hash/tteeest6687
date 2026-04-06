@@ -72,7 +72,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <aside className="hidden md:flex fixed top-0 right-0 h-full w-64 bg-white border-l border-gray-100 shadow-sm z-40 flex-col">
         {/* Logo + profile */}
         <div className="p-5 border-b border-gray-100">
-          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="مستر جاهز" className="h-8 w-auto mb-5" />
+          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="WACML" className="h-8 w-auto mb-5" />
           {student && (
             <div className="flex items-center gap-3">
               <Avatar className="w-11 h-11 ring-2 ring-primary/20">
@@ -130,7 +130,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* ── Mobile Header ── */}
       <header className="md:hidden fixed top-0 right-0 left-0 h-14 bg-white border-b border-gray-100 z-40 flex items-center justify-between px-4">
-        <img src={`${import.meta.env.BASE_URL}logo.png`} alt="مستر جاهز" className="h-7 w-auto" />
+        <img src={`${import.meta.env.BASE_URL}logo.png`} alt="WACML" className="h-7 w-auto" />
         <button onClick={() => setSidebarOpen(true)} className="p-2 rounded-lg hover:bg-gray-100">
           <Menu className="w-5 h-5 text-gray-600" />
         </button>
@@ -142,7 +142,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="absolute inset-0 bg-black/40" onClick={() => setSidebarOpen(false)} />
           <div className="relative w-64 bg-white h-full shadow-xl flex flex-col mr-auto">
             <div className="p-5 border-b border-gray-100 flex items-center justify-between">
-              <img src={`${import.meta.env.BASE_URL}logo.png`} alt="مستر جاهز" className="h-7" />
+              <img src={`${import.meta.env.BASE_URL}logo.png`} alt="WACML" className="h-7" />
               <button onClick={() => setSidebarOpen(false)} className="p-1.5 rounded-lg hover:bg-gray-100">
                 <X className="w-4 h-4" />
               </button>

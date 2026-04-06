@@ -66,7 +66,7 @@ export default function RegisterPage() {
               <div className="inline-flex items-center gap-2 cursor-pointer justify-center">
                 <img
                   src={`${import.meta.env.BASE_URL}logo.png`}
-                  alt="مستر جاهز"
+                  alt="WACML"
                   className="h-12 w-auto object-contain"
                 />
               </div>

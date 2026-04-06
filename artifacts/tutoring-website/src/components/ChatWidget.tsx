@@ -20,7 +20,7 @@ export default function ChatWidget() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "أهلاً وسهلاً! 👋 أنا مساعد مستر جاهز الذكي. كيف أقدر أساعدك اليوم؟",
+      content: "أهلاً وسهلاً! 👋 أنا مساعد WACML الذكي. كيف أقدر أساعدك اليوم في مجال المسؤولية الطبية والتعليم المهني؟",
     },
   ]);
   const [input, setInput] = useState("");
@@ -161,7 +161,7 @@ export default function ChatWidget() {
             <Bot className="w-5 h-5 text-white" />
           </div>
           <div className="flex-1 text-right">
-            <div className="text-white font-bold text-sm">مساعد مستر جاهز</div>
+            <div className="text-white font-bold text-sm">مساعد WACML</div>
             <div className="text-white/80 text-xs flex items-center gap-1 justify-end">
               <span className="w-1.5 h-1.5 bg-green-300 rounded-full inline-block" />
               متاح الآن

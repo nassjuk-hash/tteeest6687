@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navbar } from "@/components/Navbar";
-import { CheckCircle, XCircle, Loader2 } from "lucide-react";
+import { Footer } from "@/components/Footer";
+import { CheckCircle, XCircle, Loader2, Shield, Award, HeartPulse } from "lucide-react";
 import { usePlatformSettings } from "@/contexts/SettingsContext";
 
 interface PackageFeature {
@@ -40,23 +41,31 @@ export default function PackagesPage() {
       <Navbar />
 
       {/* ── Header ── */}
-      <div className="text-center pt-14 pb-10 px-4">
-        <h1 className="text-4xl sm:text-5xl font-black text-[#1B2B5E] mb-4">
-          باقاتنا التعليمية
-        </h1>
-        <p className="text-slate-500 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
-          نقدم باقات استشارية شاملة لدعم رحلة أبنائكم التعليمية، تشمل جلسات فردية، خطط مرشدة، تقارير تقييم، وبرامج إرشادية بإشراف عملي، تقارير مرحلية بالإضافة إلى روابط مساعدة وملفات إثرائية لضمان نجاح أبنائكم الأكاديمي والتربوي.
-        </p>
+      <div className="relative overflow-hidden py-20 px-4 text-center" style={{ background: "linear-gradient(155deg, #060e24 0%, #0B2447 60%, #0e2a5a 100%)" }}>
+        <div className="absolute inset-0 opacity-[0.02]" style={{ backgroundImage: "radial-gradient(circle, white 1px, transparent 1px)", backgroundSize: "30px 30px" }} />
+        <div className="relative">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold mb-6"
+            style={{ background: "rgba(25,167,206,0.15)", color: "#67e8f9", border: "1px solid rgba(25,167,206,0.3)" }}>
+            <Shield className="w-4 h-4" />
+            خطط العضوية
+          </div>
+          <h1 className="text-4xl sm:text-5xl font-black text-white mb-4">
+            اختر خطة عضويتك
+          </h1>
+          <p className="text-white/60 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
+            خطط عضوية مرنة مصممة لتلبية احتياجات المهنيين الطبيين والمستشفيات وشركات التأمين. احصل على وصول لبرامج CME المعتمدة وورش العمل والمحتوى الطبي المتخصص.
+          </p>
+        </div>
       </div>
 
       {/* ── Cards ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         {loading ? (
           <div className="flex justify-center items-center py-24">
-            <Loader2 className="w-10 h-10 text-[#1557B0] animate-spin" />
+            <Loader2 className="w-10 h-10 animate-spin" style={{ color: "#19A7CE" }} />
           </div>
         ) : packages.length === 0 ? (
-          <div className="text-center py-24 text-slate-400 text-lg">لا توجد باقات متاحة حالياً</div>
+          <div className="text-center py-24 text-slate-400 text-lg">لا توجد خطط عضوية متاحة حالياً</div>
         ) : (
           <div className={`grid gap-6 ${
             packages.length === 1 ? "grid-cols-1 max-w-sm mx-auto" :
@@ -69,7 +78,27 @@ export default function PackagesPage() {
             ))}
           </div>
         )}
+
+        {/* Benefits strip */}
+        <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[
+            { icon: Award, title: "ساعات CME معتمدة", desc: "احصل على ساعات تعليم طبي مستمر معتمدة دولياً" },
+            { icon: Shield, title: "شهادات إلكترونية", desc: "شهادات رقمية موثقة تُضاف لملفك المهني" },
+            { icon: HeartPulse, title: "دعم متواصل", desc: "فريق متخصص يدعمك طوال فترة عضويتك" },
+          ].map(({ icon: Icon, title, desc }) => (
+            <div key={title} className="flex items-start gap-4 bg-white rounded-2xl p-5 border border-slate-100">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(11,36,71,0.08)" }}>
+                <Icon className="w-5 h-5" style={{ color: "#0B2447" }} />
+              </div>
+              <div>
+                <h4 className="font-bold text-sm mb-1" style={{ color: "#0B2447" }}>{title}</h4>
+                <p className="text-slate-500 text-xs leading-relaxed">{desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
+      <Footer />
     </div>
   );
 }
@@ -136,8 +165,11 @@ function PackageCard({ pkg }: { pkg: PublicPackage }) {
 
       {/* CTA */}
       <div className="px-6 pb-6">
-        <button className="w-full bg-[#1557B0] hover:bg-[#1248a0] text-white font-bold py-3 rounded-xl transition-colors text-base shadow-sm shadow-blue-900/20">
-          احجز استشارتك الآن
+        <button
+          className="w-full text-white font-bold py-3 rounded-xl transition-all text-base hover:opacity-90 active:scale-[.98]"
+          style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}
+        >
+          اشترك الآن
         </button>
       </div>
     </div>

@@ -258,7 +258,7 @@ export default function CheckoutPage() {
             <ArrowRight className="w-5 h-5" />
           </button>
           <div className="flex items-center">
-            <img src="/logo.png" alt="مستر جاهز" className="h-8 w-auto" />
+            <img src="/logo.png" alt="WACML" className="h-8 w-auto" />
           </div>
           <div className="flex items-center gap-1 text-muted-foreground text-sm mr-auto">
             <Lock className="w-3 h-3" />

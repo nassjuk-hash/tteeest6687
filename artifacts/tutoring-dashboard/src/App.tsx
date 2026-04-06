@@ -34,6 +34,7 @@ import CoursesPage from "@/pages/courses/index";
 import EnrollmentsPage from "@/pages/courses/enrollments";
 import MembershipsPage from "@/pages/members/memberships";
 import InsurancePage from "@/pages/insurance/index";
+import LibraryPage from "@/pages/library/index";
 import { SettingsProvider } from "@/contexts/SettingsContext";
 
 const queryClient = new QueryClient({
@@ -95,6 +96,7 @@ function Router() {
       <Route path="/courses">{() => <ProtectedRoute component={CoursesPage} />}</Route>
       <Route path="/members/memberships">{() => <ProtectedRoute component={MembershipsPage} />}</Route>
       <Route path="/insurance">{() => <ProtectedRoute component={InsurancePage} />}</Route>
+      <Route path="/library">{() => <ProtectedRoute component={LibraryPage} />}</Route>
       <Route component={NotFound} />
     </Switch>
   );

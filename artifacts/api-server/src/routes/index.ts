@@ -28,6 +28,7 @@ import adminAuthRouter from "./admin-auth";
 import adminBadgesRouter from "./admin-badges";
 import coursesRouter from "./courses";
 import insuranceRouter from "./insurance";
+import researchLibraryRouter from "./research-library";
 
 const router: IRouter = Router();
 
@@ -60,5 +61,6 @@ router.use(tutorApplicationsRouter);
 router.use(tutorPortalRouter);
 router.use(coursesRouter);
 router.use(insuranceRouter);
+router.use(researchLibraryRouter);
 
 export default router;

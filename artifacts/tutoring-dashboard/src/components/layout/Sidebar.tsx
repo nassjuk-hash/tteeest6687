@@ -60,6 +60,7 @@ const navigation = [
   { name: "الإشعارات",               href: "/notifications",  icon: Bell,            badge: "notifications" },
   { name: "تذاكر الدعم",            href: "/support",        icon: Ticket,          badge: "support" },
   { name: "شركات التأمين",           href: "/insurance",      icon: Building2,       badge: null },
+  { name: "مكتبة الأبحاث",           href: "/library",        icon: BookOpen,        badge: null },
 ];
 
 const bookingsSubNav = [

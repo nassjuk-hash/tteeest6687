@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useRoute, useLocation } from "wouter";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -219,7 +219,6 @@ export default function CourseDetailPage() {
   const [enrolling, setEnrolling] = useState(false);
   const [enrollMsg, setEnrollMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [activeTab, setActiveTab] = useState<"about" | "curriculum">("about");
-  const sidebarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isNaN(courseId)) return;
@@ -330,8 +329,8 @@ export default function CourseDetailPage() {
             <span className="text-white/70 truncate max-w-[160px]">{course.title}</span>
           </div>
 
-          <div className="grid lg:grid-cols-[1fr_380px] gap-10 items-start">
-            {/* Left hero content */}
+          <div className="max-w-3xl">
+            {/* Hero content */}
             <div>
               {/* Type + tags badges */}
               <div className="flex flex-wrap gap-2 mb-5">
@@ -396,13 +395,6 @@ export default function CourseDetailPage() {
               )}
             </div>
 
-            {/* Right — Sticky Enrollment Card (visible on desktop) */}
-            <div ref={sidebarRef} className="hidden lg:block">
-              <EnrollmentCard
-                course={course} enrolled={enrolled} enrolling={enrolling}
-                onEnroll={handleEnroll} msg={enrollMsg}
-              />
-            </div>
           </div>
         </div>
       </section>

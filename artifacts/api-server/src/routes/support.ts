@@ -3,6 +3,7 @@ import { db, supportTicketsTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { z } from "zod";
 import OpenAI from "openai";
+import { verifyAdminToken } from "../lib/jwt.js";
 
 const router: IRouter = Router();
 
@@ -121,12 +122,14 @@ router.post("/support/tickets", async (req, res): Promise<void> => {
 });
 
 function requireAdmin(req: any, res: any, next: any) {
-  const apiKey = req.headers["x-admin-key"] || req.headers["authorization"]?.replace("Bearer ", "");
-  if (apiKey !== process.env.ADMIN_API_KEY && apiKey !== "admin123") {
-    res.status(401).json({ error: "غير مصرح" });
-    return;
+  const auth = req.headers.authorization;
+  if (!auth?.startsWith("Bearer ")) { res.status(401).json({ error: "غير مصرح" }); return; }
+  try {
+    verifyAdminToken(auth.slice(7));
+    next();
+  } catch {
+    res.status(401).json({ error: "رمز غير صالح" });
   }
-  next();
 }
 
 router.get("/support/tickets", requireAdmin, async (req, res): Promise<void> => {

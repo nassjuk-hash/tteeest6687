@@ -271,22 +271,24 @@ async function seedData() {
     ON CONFLICT (id) DO NOTHING
   `);
 
-  // Packages
-  await db.execute(sql`
-    INSERT INTO packages (name, sessions, price, original_price, session_duration, validity_days, package_type, is_active, features, sort_order) VALUES
-      ('جلسة فردية', 1, 300, 350, '30-45 دقيقة', 30, 'platform', true, '[{"text":"جلسة واحدة","included":true},{"text":"مدة الجلسة 30-45 دقيقة","included":true},{"text":"خطة تنفذ بشكل فردي وبإشراف مستشارينا، مرفقة بنصائح وإرشادات","included":true},{"text":"روابط مساعدة أو ملفات إثرائية داعمة","included":true},{"text":"تقارير تقييم مرفقة بتوصيات","included":true},{"text":"جلسة في نهاية الباقة","included":false}]', 1),
-      ('الباقة الأولى', 2, 500, 600, '30-45 دقيقة', 60, 'platform', true, '[{"text":"جلستان","included":true},{"text":"مدة الجلسة 30-45 دقيقة","included":true},{"text":"خطة شاملة تتضمن حلولاً محددة لمواجهة التحديات التي تم طرحها","included":true},{"text":"روابط مساعدة","included":true},{"text":"تقارير مرفقة بتوصيات","included":true},{"text":"جلسة في نهاية الباقة","included":false}]', 2),
-      ('الباقة الثانية', 4, 900, 1200, '30-45 دقيقة', 90, 'platform', true, '[{"text":"4 جلسات","included":true},{"text":"مدة الجلسة 30-45 دقيقة","included":true},{"text":"خطة تنفذ تحت إشراف مستشارينا بالإضافة إلى تقديم النصائح والإرشادات","included":true},{"text":"ملفات إثرائية داعمة","included":true},{"text":"تقرير نهائي يتضمن توصيات قابلة للتنفيذ","included":false},{"text":"جلسة في نهاية الباقة","included":false}]', 3),
-      ('الباقة الثالثة', 8, 1800, 2400, '30-45 دقيقة', 120, 'platform', true, '[{"text":"8 جلسات","included":true},{"text":"مدة الجلسة 30-45 دقيقة","included":true},{"text":"برنامج متخصص بإشراف مستشارينا مع نصائح وإرشادات عملية","included":true},{"text":"روابط مساعدة وملفات إثرائية داعمة","included":true},{"text":"تقارير لتقييم مدى التقدم","included":true},{"text":"جلسة للمتابعة إن لزم الأمر في نهاية الباقة","included":true}]', 4)
-    ON CONFLICT DO NOTHING
-  `);
+  // Packages — only seed if the table is empty to prevent duplicates
+  const pkgCount = await db.execute(sql`SELECT COUNT(*) as cnt FROM packages WHERE package_type = 'platform' AND tutor_id IS NULL`);
+  if (Number((pkgCount.rows[0] as any).cnt) === 0) {
+    await db.execute(sql`
+      INSERT INTO packages (name, sessions, price, original_price, session_duration, validity_days, package_type, is_active, features, sort_order) VALUES
+        ('جلسة فردية', 1, 300, 350, '30-45 دقيقة', 30, 'platform', true, '[{"text":"جلسة واحدة","included":true},{"text":"مدة الجلسة 30-45 دقيقة","included":true},{"text":"خطة تنفذ بشكل فردي وبإشراف مستشارينا، مرفقة بنصائح وإرشادات","included":true},{"text":"روابط مساعدة أو ملفات إثرائية داعمة","included":true},{"text":"تقارير تقييم مرفقة بتوصيات","included":true},{"text":"جلسة في نهاية الباقة","included":false}]', 1),
+        ('الباقة الأولى', 2, 500, 600, '30-45 دقيقة', 60, 'platform', true, '[{"text":"جلستان","included":true},{"text":"مدة الجلسة 30-45 دقيقة","included":true},{"text":"خطة شاملة تتضمن حلولاً محددة لمواجهة التحديات التي تم طرحها","included":true},{"text":"روابط مساعدة","included":true},{"text":"تقارير مرفقة بتوصيات","included":true},{"text":"جلسة في نهاية الباقة","included":false}]', 2),
+        ('الباقة الثانية', 4, 900, 1200, '30-45 دقيقة', 90, 'platform', true, '[{"text":"4 جلسات","included":true},{"text":"مدة الجلسة 30-45 دقيقة","included":true},{"text":"خطة تنفذ تحت إشراف مستشارينا بالإضافة إلى تقديم النصائح والإرشادات","included":true},{"text":"ملفات إثرائية داعمة","included":true},{"text":"تقرير نهائي يتضمن توصيات قابلة للتنفيذ","included":false},{"text":"جلسة في نهاية الباقة","included":false}]', 3),
+        ('الباقة الثالثة', 8, 1800, 2400, '30-45 دقيقة', 120, 'platform', true, '[{"text":"8 جلسات","included":true},{"text":"مدة الجلسة 30-45 دقيقة","included":true},{"text":"برنامج متخصص بإشراف مستشارينا مع نصائح وإرشادات عملية","included":true},{"text":"روابط مساعدة وملفات إثرائية داعمة","included":true},{"text":"تقارير لتقييم مدى التقدم","included":true},{"text":"جلسة للمتابعة إن لزم الأمر في نهاية الباقة","included":true}]', 4)
+    `);
+  }
 
   // Platform settings
   await db.execute(sql`
     INSERT INTO platform_settings (key, value) VALUES
-      ('platformName', 'ثقة للتعليم'),
-      ('currency', 'AED'),
-      ('primaryColor', '262 83% 58%')
+      ('platformName', 'مستر جاهز'),
+      ('currency', 'KWD'),
+      ('primaryColor', '220 83% 53%')
     ON CONFLICT (key) DO NOTHING
   `);
 

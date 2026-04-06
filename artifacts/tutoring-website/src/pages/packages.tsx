@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navbar } from "@/components/Navbar";
 import { CheckCircle, XCircle, Loader2 } from "lucide-react";
+import { usePlatformSettings } from "@/contexts/SettingsContext";
 
 interface PackageFeature {
   text: string;
@@ -74,6 +75,7 @@ export default function PackagesPage() {
 }
 
 function PackageCard({ pkg }: { pkg: PublicPackage }) {
+  const { currencySymbol } = usePlatformSettings();
   const sessionsLabel =
     pkg.sessions === 1 ? "جلسة واحدة" :
     pkg.sessions === 2 ? "جلستان" :
@@ -88,7 +90,7 @@ function PackageCard({ pkg }: { pkg: PublicPackage }) {
         {/* Original price */}
         {pkg.originalPrice && (
           <p className="text-slate-400 text-sm line-through mb-1">
-            {pkg.originalPrice.toLocaleString("ar-SA")} درهم
+            {pkg.originalPrice.toLocaleString("ar-SA")} {currencySymbol}
           </p>
         )}
 
@@ -97,7 +99,7 @@ function PackageCard({ pkg }: { pkg: PublicPackage }) {
           <span className="text-5xl font-black text-[#1B2B5E]">
             {pkg.price.toLocaleString("ar-SA")}
           </span>
-          <span className="text-slate-500 text-base mb-2">درهم</span>
+          <span className="text-slate-500 text-base mb-2">{currencySymbol}</span>
         </div>
       </div>
 

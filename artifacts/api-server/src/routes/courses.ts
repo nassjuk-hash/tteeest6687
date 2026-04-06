@@ -3,6 +3,29 @@ import { db } from "@workspace/db";
 import { courseCategoriesTable, coursesTable, courseChaptersTable, courseLessonsTable, courseEnrollmentsTable } from "@workspace/db";
 import { eq, desc, asc, and, sql } from "drizzle-orm";
 import { z } from "zod";
+import multer from "multer";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const uploadsDir = path.join(__dirname, "../uploads");
+
+const thumbnailStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, uploadsDir),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `course_thumb_${Date.now()}${ext}`);
+  },
+});
+const thumbnailUpload = multer({
+  storage: thumbnailStorage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const allowed = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"];
+    cb(null, allowed.includes(file.mimetype));
+  },
+});
 
 const router: IRouter = Router();
 
@@ -94,6 +117,13 @@ function mapCourse(c: typeof coursesTable.$inferSelect) {
     updatedAt: c.updatedAt.toISOString(),
   };
 }
+
+/* ─── Upload course thumbnail ─── */
+router.post("/courses/upload-thumbnail", thumbnailUpload.single("thumbnail"), async (req, res): Promise<void> => {
+  if (!req.file) { res.status(400).json({ error: "لم يتم رفع أي ملف أو نوع الملف غير مدعوم" }); return; }
+  const url = `/api/uploads/${req.file.filename}`;
+  res.json({ url });
+});
 
 router.get("/courses", async (req, res): Promise<void> => {
   const Query = z.object({

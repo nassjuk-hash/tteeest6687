@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { AdminLayout } from "@/components/layout/AdminLayout";
 import { useToast } from "@/hooks/use-toast";
@@ -7,7 +7,7 @@ import {
   Video, HelpCircle, FileText, Link2, Save, Globe, BookOpen,
   GripVertical, X, Loader2, Image, DollarSign, User, Clock,
   PlayCircle, Youtube, Video as VideoIcon, Calendar, Lock, ExternalLink,
-  AlertCircle, CheckCircle2, Wifi,
+  AlertCircle, CheckCircle2, Wifi, UploadCloud,
 } from "lucide-react";
 
 const BASE = "/api";
@@ -148,6 +148,26 @@ interface Step1Form {
 
 function Step1({ form, setForm, categories, packages, onNext, saving }: Step1Props) {
   const [tagInput, setTagInput] = useState("");
+  const [thumbUploading, setThumbUploading] = useState(false);
+  const [thumbDragOver, setThumbDragOver] = useState(false);
+  const thumbInputRef = useRef<HTMLInputElement>(null);
+
+  const uploadThumbnail = async (file: File) => {
+    if (!file) return;
+    setThumbUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("thumbnail", file);
+      const r = await fetch(`${BASE}/courses/upload-thumbnail`, { method: "POST", body: fd });
+      if (!r.ok) throw new Error("فشل الرفع");
+      const data = await r.json();
+      setForm({ ...form, thumbnailUrl: data.url });
+    } catch {
+      alert("فشل رفع الصورة، تأكد من نوع الملف وحجمه (الحد الأقصى 5MB)");
+    } finally {
+      setThumbUploading(false);
+    }
+  };
 
   const addTag = () => {
     const t = tagInput.trim();
@@ -232,14 +252,73 @@ function Step1({ form, setForm, categories, packages, onNext, saving }: Step1Pro
         </div>
 
         {/* Thumbnail */}
-        <div>
-          <label className="block text-sm font-bold text-gray-700 mb-1.5">رابط صورة الغلاف</label>
-          <div className="relative">
-            <Image className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <div className="md:col-span-2">
+          <label className="block text-sm font-bold text-gray-700 mb-2">صورة الغلاف</label>
+
+          {/* Upload zone */}
+          <input
+            ref={thumbInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={e => { const f = e.target.files?.[0]; if (f) uploadThumbnail(f); e.target.value = ""; }}
+          />
+
+          {form.thumbnailUrl ? (
+            /* Preview */
+            <div className="relative rounded-2xl overflow-hidden border border-gray-200 group h-48">
+              <img src={form.thumbnailUrl} alt="غلاف الكورس" className="w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => thumbInputRef.current?.click()}
+                  className="bg-white text-gray-800 text-xs font-bold px-4 py-2 rounded-lg hover:bg-gray-100 flex items-center gap-1.5"
+                >
+                  <UploadCloud className="w-3.5 h-3.5" /> تغيير الصورة
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, thumbnailUrl: "" })}
+                  className="bg-red-500 text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-red-600 flex items-center gap-1.5"
+                >
+                  <X className="w-3.5 h-3.5" /> حذف
+                </button>
+              </div>
+            </div>
+          ) : (
+            /* Drop zone */
+            <div
+              onClick={() => thumbInputRef.current?.click()}
+              onDragOver={e => { e.preventDefault(); setThumbDragOver(true); }}
+              onDragLeave={() => setThumbDragOver(false)}
+              onDrop={e => {
+                e.preventDefault(); setThumbDragOver(false);
+                const f = e.dataTransfer.files?.[0];
+                if (f && f.type.startsWith("image/")) uploadThumbnail(f);
+              }}
+              className={`border-2 border-dashed rounded-2xl h-44 flex flex-col items-center justify-center cursor-pointer transition-all ${
+                thumbDragOver ? "border-[#19A7CE] bg-[#19A7CE]/5" : "border-gray-200 hover:border-[#19A7CE]/50 hover:bg-gray-50"
+              }`}
+            >
+              {thumbUploading ? (
+                <><Loader2 className="w-8 h-8 text-[#19A7CE] animate-spin mb-2" /><p className="text-sm text-gray-500">جارٍ الرفع...</p></>
+              ) : (
+                <>
+                  <UploadCloud className={`w-10 h-10 mb-3 ${thumbDragOver ? "text-[#19A7CE]" : "text-gray-300"}`} />
+                  <p className="text-sm font-semibold text-gray-600">اسحب الصورة هنا أو انقر للرفع</p>
+                  <p className="text-xs text-gray-400 mt-1">PNG، JPG، WebP — الحد الأقصى 5MB</p>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* URL fallback */}
+          <div className="mt-2 relative">
+            <Link2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
-              className="w-full border border-gray-200 rounded-xl pl-4 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#19A7CE]/30 focus:border-[#19A7CE]"
-              placeholder="https://..."
-              value={form.thumbnailUrl}
+              className="w-full border border-gray-200 rounded-xl pl-4 pr-10 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#19A7CE]/30 focus:border-[#19A7CE] text-gray-500"
+              placeholder="أو أدخل رابط الصورة مباشرة..."
+              value={form.thumbnailUrl.startsWith("/api/uploads/") ? "" : form.thumbnailUrl}
               onChange={e => setForm({ ...form, thumbnailUrl: e.target.value })}
             />
           </div>

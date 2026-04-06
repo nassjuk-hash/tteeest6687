@@ -55,20 +55,24 @@ router.post("/curricula", async (req, res): Promise<void> => {
 });
 
 router.patch("/curricula/:id", async (req, res): Promise<void> => {
-  const { name, icon, color, country, description, is_active, sort_order } = req.body;
-  const [r] = (await db.execute(sql`
-    UPDATE curricula SET
-      name = COALESCE(${name}, name),
-      icon = COALESCE(${icon}, icon),
-      color = COALESCE(${color}, color),
-      country = COALESCE(${country}, country),
-      description = COALESCE(${description}, description),
-      is_active = COALESCE(${is_active}, is_active),
-      sort_order = COALESCE(${sort_order}, sort_order)
-    WHERE id = ${parseInt(req.params.id)}
-    RETURNING *
-  `)).rows as any[];
-  res.json(r);
+  try {
+    const { name, icon, color, country, description, is_active, sort_order } = req.body;
+    const id = parseInt(req.params.id);
+    const sets: string[] = []; const vals: any[] = []; let i = 1;
+    if (name !== undefined) { sets.push(`name = $${i++}`); vals.push(name); }
+    if (icon !== undefined) { sets.push(`icon = $${i++}`); vals.push(icon); }
+    if (color !== undefined) { sets.push(`color = $${i++}`); vals.push(color); }
+    if (country !== undefined) { sets.push(`country = $${i++}`); vals.push(country); }
+    if (description !== undefined) { sets.push(`description = $${i++}`); vals.push(description); }
+    if (is_active !== undefined) { sets.push(`is_active = $${i++}`); vals.push(is_active); }
+    if (sort_order !== undefined) { sets.push(`sort_order = $${i++}`); vals.push(sort_order); }
+    if (sets.length === 0) { res.status(400).json({ error: "no fields to update" }); return; }
+    vals.push(id);
+    const { rows } = await (db as any).$client.query(
+      `UPDATE curricula SET ${sets.join(", ")} WHERE id = $${i} RETURNING *`, vals
+    );
+    res.json(rows[0]);
+  } catch (err: any) { res.status(500).json({ error: err.message }); }
 });
 
 router.delete("/curricula/:id", async (req, res): Promise<void> => {
@@ -98,17 +102,21 @@ router.post("/grades", async (req, res): Promise<void> => {
 });
 
 router.patch("/grades/:id", async (req, res): Promise<void> => {
-  const { name, level, is_active, sort_order } = req.body;
-  const [r] = (await db.execute(sql`
-    UPDATE grades SET
-      name = COALESCE(${name}, name),
-      level = COALESCE(${level}, level),
-      is_active = COALESCE(${is_active}, is_active),
-      sort_order = COALESCE(${sort_order}, sort_order)
-    WHERE id = ${parseInt(req.params.id)}
-    RETURNING *
-  `)).rows as any[];
-  res.json(r);
+  try {
+    const { name, level, is_active, sort_order } = req.body;
+    const id = parseInt(req.params.id);
+    const sets: string[] = []; const vals: any[] = []; let i = 1;
+    if (name !== undefined) { sets.push(`name = $${i++}`); vals.push(name); }
+    if (level !== undefined) { sets.push(`level = $${i++}`); vals.push(level); }
+    if (is_active !== undefined) { sets.push(`is_active = $${i++}`); vals.push(is_active); }
+    if (sort_order !== undefined) { sets.push(`sort_order = $${i++}`); vals.push(sort_order); }
+    if (sets.length === 0) { res.status(400).json({ error: "no fields to update" }); return; }
+    vals.push(id);
+    const { rows } = await (db as any).$client.query(
+      `UPDATE grades SET ${sets.join(", ")} WHERE id = $${i} RETURNING *`, vals
+    );
+    res.json(rows[0]);
+  } catch (err: any) { res.status(500).json({ error: err.message }); }
 });
 
 router.delete("/grades/:id", async (req, res): Promise<void> => {
@@ -138,19 +146,33 @@ router.post("/subjects", async (req, res): Promise<void> => {
 });
 
 router.patch("/subjects/:id", async (req, res): Promise<void> => {
-  const { name, icon, color, description, is_active, sort_order } = req.body;
-  const [r] = (await db.execute(sql`
-    UPDATE subjects SET
-      name = COALESCE(${name}, name),
-      icon = COALESCE(${icon}, icon),
-      color = COALESCE(${color}, color),
-      description = COALESCE(${description}, description),
-      is_active = COALESCE(${is_active}, is_active),
-      sort_order = COALESCE(${sort_order}, sort_order)
-    WHERE id = ${parseInt(req.params.id)}
-    RETURNING *
-  `)).rows as any[];
-  res.json(r);
+  try {
+    const { name, icon, color, description, is_active, sort_order } = req.body;
+    const id = parseInt(req.params.id);
+    const curriculumId = "curriculumId" in req.body ? req.body.curriculumId : "curriculum_id" in req.body ? req.body.curriculum_id : undefined;
+    const gradeId = "gradeId" in req.body ? req.body.gradeId : "grade_id" in req.body ? req.body.grade_id : undefined;
+
+    const sets: string[] = [];
+    const vals: any[] = [];
+    let i = 1;
+    if (name !== undefined) { sets.push(`name = $${i++}`); vals.push(name); }
+    if (icon !== undefined) { sets.push(`icon = $${i++}`); vals.push(icon); }
+    if (color !== undefined) { sets.push(`color = $${i++}`); vals.push(color); }
+    if (description !== undefined) { sets.push(`description = $${i++}`); vals.push(description); }
+    if (is_active !== undefined) { sets.push(`is_active = $${i++}`); vals.push(is_active); }
+    if (sort_order !== undefined) { sets.push(`sort_order = $${i++}`); vals.push(sort_order); }
+    if (curriculumId !== undefined) { sets.push(`curriculum_id = $${i++}`); vals.push(curriculumId ?? null); }
+    if (gradeId !== undefined) { sets.push(`grade_id = $${i++}`); vals.push(gradeId ?? null); }
+    if (sets.length === 0) { res.status(400).json({ error: "no fields to update" }); return; }
+    vals.push(id);
+    const { rows } = await (db as any).$client.query(
+      `UPDATE subjects SET ${sets.join(", ")} WHERE id = $${i} RETURNING *`,
+      vals
+    );
+    res.json(rows[0]);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 router.delete("/subjects/:id", async (req, res): Promise<void> => {

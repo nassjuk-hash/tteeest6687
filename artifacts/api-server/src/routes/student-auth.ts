@@ -1,6 +1,6 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
-import { db, studentsTable, bookingsTable, reviewsTable, conversationsTable, messagesTable, tutorsTable, supportTicketsTable } from "@workspace/db";
-import { eq, sql, desc, asc, and } from "drizzle-orm";
+import { db, studentsTable, bookingsTable, reviewsTable, conversationsTable, messagesTable, tutorsTable, supportTicketsTable, studentPackagesTable, packagesTable, courseEnrollmentsTable, coursesTable } from "@workspace/db";
+import { eq, sql, desc, asc, and, inArray } from "drizzle-orm";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { verifyStudentToken } from "../lib/jwt.js";
@@ -634,6 +634,158 @@ router.post("/auth/student/support-tickets", requireStudent, async (req, res): P
   } catch (err) {
     console.error("Create student ticket error:", err);
     res.status(500).json({ error: "فشل إنشاء التذكرة" });
+  }
+});
+
+/* ─────────────────────────────────────────────
+   MEMBER DASHBOARD: MY PACKAGES / MEMBERSHIP
+───────────────────────────────────────────── */
+router.get("/auth/student/my-packages", requireStudent, async (req, res): Promise<void> => {
+  const student = (req as any).student as typeof studentsTable.$inferSelect;
+  try {
+    const packages = await db
+      .select()
+      .from(studentPackagesTable)
+      .where(eq(studentPackagesTable.studentId, student.id))
+      .orderBy(desc(studentPackagesTable.purchasedAt));
+
+    const result = await Promise.all(
+      packages.map(async (sp) => {
+        const [pkg] = await db
+          .select()
+          .from(packagesTable)
+          .where(eq(packagesTable.id, sp.packageId))
+          .limit(1);
+        return {
+          id: sp.id,
+          packageId: sp.packageId,
+          packageName: sp.packageName,
+          remainingSessions: sp.remainingSessions,
+          totalSessions: sp.totalSessions,
+          purchasedAt: sp.purchasedAt.toISOString(),
+          expiresAt: sp.expiresAt?.toISOString() ?? null,
+          isActive: sp.isActive,
+          packageDetails: pkg ? {
+            name: pkg.name,
+            price: parseFloat(String(pkg.price)),
+            originalPrice: pkg.originalPrice ? parseFloat(String(pkg.originalPrice)) : null,
+            validityDays: pkg.validityDays,
+            sessions: pkg.sessions,
+            features: (pkg.features as { text: string; included: boolean }[]) ?? [],
+            permissions: (pkg.permissions as string[]) ?? [],
+            description: pkg.description ?? null,
+          } : null,
+        };
+      })
+    );
+    res.json(result);
+  } catch (err) {
+    console.error("my-packages error:", err);
+    res.status(500).json({ error: "فشل جلب بيانات الاشتراك" });
+  }
+});
+
+/* ─────────────────────────────────────────────
+   MEMBER DASHBOARD: MY COURSES
+───────────────────────────────────────────── */
+router.get("/auth/student/my-courses", requireStudent, async (req, res): Promise<void> => {
+  const student = (req as any).student as typeof studentsTable.$inferSelect;
+  try {
+    const enrollments = await db
+      .select()
+      .from(courseEnrollmentsTable)
+      .where(eq(courseEnrollmentsTable.studentId, student.id))
+      .orderBy(desc(courseEnrollmentsTable.enrolledAt));
+
+    const courseIds = enrollments.map(e => e.courseId);
+    const courses = courseIds.length > 0
+      ? await db.select().from(coursesTable).where(inArray(coursesTable.id, courseIds))
+      : [];
+
+    const courseMap = new Map(courses.map(c => [c.id, c]));
+
+    const result = enrollments.map(e => {
+      const course = courseMap.get(e.courseId);
+      return {
+        enrollmentId: e.id,
+        courseId: e.courseId,
+        status: e.status,
+        progress: e.progress,
+        enrolledAt: e.enrolledAt.toISOString(),
+        completedAt: e.completedAt?.toISOString() ?? null,
+        expiresAt: e.expiresAt?.toISOString() ?? null,
+        course: course ? {
+          id: course.id,
+          title: course.title,
+          description: course.description ?? null,
+          type: course.type,
+          thumbnailUrl: course.thumbnailUrl ?? null,
+          instructorName: course.instructorName ?? null,
+          durationMinutes: course.durationMinutes,
+          totalLessons: course.totalLessons,
+          tags: (course.tags as string[]) ?? [],
+        } : null,
+      };
+    });
+    res.json(result);
+  } catch (err) {
+    console.error("my-courses error:", err);
+    res.status(500).json({ error: "فشل جلب بيانات الدورات" });
+  }
+});
+
+/* ─────────────────────────────────────────────
+   MEMBER DASHBOARD: MY PAYMENTS
+───────────────────────────────────────────── */
+router.get("/auth/student/my-payments", requireStudent, async (req, res): Promise<void> => {
+  const student = (req as any).student as typeof studentsTable.$inferSelect;
+  try {
+    const bookings = await db
+      .select()
+      .from(bookingsTable)
+      .where(and(
+        eq(bookingsTable.studentId, student.id),
+        eq(bookingsTable.status, "completed")
+      ))
+      .orderBy(desc(bookingsTable.createdAt))
+      .limit(50);
+
+    const result = bookings.map(b => ({
+      id: b.id,
+      description: `جلسة مع ${b.tutorName} - ${b.subject}`,
+      amount: parseFloat(String(b.price)),
+      date: (b.createdAt as Date).toISOString(),
+      status: "مكتملة",
+      type: "booking",
+      tutorName: b.tutorName,
+      subject: b.subject,
+    }));
+    res.json(result);
+  } catch (err) {
+    console.error("my-payments error:", err);
+    res.status(500).json({ error: "فشل جلب سجل المدفوعات" });
+  }
+});
+
+/* ─────────────────────────────────────────────
+   MEMBER DASHBOARD: REQUEST CANCEL AUTO-RENEWAL
+───────────────────────────────────────────── */
+router.post("/auth/student/request-cancel-renewal", requireStudent, async (req, res): Promise<void> => {
+  const student = (req as any).student as typeof studentsTable.$inferSelect;
+  try {
+    await db.insert(supportTicketsTable).values({
+      name: student.name,
+      email: student.email,
+      phone: student.phone ?? undefined,
+      subject: "طلب إلغاء التجديد التلقائي",
+      description: `العضو ${student.name} (${student.email}) يطلب إلغاء التجديد التلقائي لاشتراكه.`,
+      status: "open",
+      priority: "high",
+    });
+    res.json({ success: true, message: "تم إرسال طلب الإلغاء بنجاح. سيتواصل معك فريقنا قريباً." });
+  } catch (err) {
+    console.error("cancel renewal error:", err);
+    res.status(500).json({ error: "فشل إرسال الطلب" });
   }
 });
 

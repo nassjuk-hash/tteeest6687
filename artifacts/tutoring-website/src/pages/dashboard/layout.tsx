@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation, Link } from "wouter";
-import { BookOpen, MessageSquare, Star, User, LogOut, Home, X, Menu, GraduationCap, LifeBuoy } from "lucide-react";
+import { BookOpen, MessageSquare, Star, User, LogOut, Home, X, Menu, GraduationCap, LifeBuoy, Crown, CreditCard } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
@@ -32,8 +32,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const NAV_ITEMS = [
     { href: "/dashboard", icon: Home, label: "الرئيسية", badge: 0 },
-    { href: "/dashboard/bookings", icon: BookOpen, label: "حجوزاتي", badge: 0 },
-    { href: "/dashboard/trial-sessions", icon: GraduationCap, label: "الدرس التجريبي", badge: 0 },
+    { href: "/dashboard/membership", icon: Crown, label: "عضويتي", badge: 0 },
+    { href: "/dashboard/courses", icon: GraduationCap, label: "دوراتي", badge: 0 },
+    { href: "/dashboard/payments", icon: CreditCard, label: "المدفوعات", badge: 0 },
+    { href: "/dashboard/bookings", icon: BookOpen, label: "المواعيد", badge: 0 },
     { href: "/dashboard/chat", icon: MessageSquare, label: "الرسائل", badge: totalUnread },
     { href: "/dashboard/reviews", icon: Star, label: "تقييماتي", badge: 0 },
     { href: "/dashboard/support", icon: LifeBuoy, label: "الدعم", badge: 0 },

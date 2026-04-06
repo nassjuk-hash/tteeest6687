@@ -1,9 +1,13 @@
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { BookOpen, MessageSquare, Star, Search, Clock, TrendingUp, Calendar, ChevronLeft, ArrowUpRight } from "lucide-react";
+import {
+  BookOpen, MessageSquare, Star, Clock, Crown, CreditCard,
+  Calendar, ChevronLeft, ArrowUpRight, Loader2,
+  Shield, GraduationCap, CheckCircle2,
+} from "lucide-react";
 import { useGetStudentBookings } from "@workspace/api-client-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlatformSettings } from "@/contexts/SettingsContext";
-import { Button } from "@/components/ui/button";
 
 const MONTHS_AR = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 const DAYS_AR = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
@@ -13,13 +17,11 @@ function safeDate(raw: string | null | undefined) {
   const d = new Date(raw);
   return isNaN(d.getTime()) ? null : d;
 }
-
 function formatShortDate(raw: string | null | undefined) {
   const d = safeDate(raw);
   if (!d) return "—";
   return `${DAYS_AR[d.getDay()]} ${d.getDate()} ${MONTHS_AR[d.getMonth()]}`;
 }
-
 function formatTime(raw: string | null | undefined) {
   const d = safeDate(raw);
   if (!d) return "";
@@ -39,11 +41,47 @@ const STATUS_LABELS: Record<string, string> = {
   cancelled: "ملغاة",
 };
 
+interface MembershipBrief {
+  packageName: string;
+  expiresAt: string | null;
+  remainingSessions: number;
+  isActive: boolean;
+}
+interface CourseBrief {
+  course: { title: string } | null;
+  progress: number;
+  status: string;
+}
+
 export default function DashboardHome() {
-  const { student } = useAuth();
+  const { student, token } = useAuth();
   const { currencySymbol } = usePlatformSettings();
   const { data, isLoading } = useGetStudentBookings();
   const bookings = data ?? [];
+
+  const [membership, setMembership] = useState<MembershipBrief | null>(null);
+  const [courses, setCourses] = useState<CourseBrief[]>([]);
+  const [membershipLoading, setMembershipLoading] = useState(true);
+
+  useEffect(() => {
+    if (!token) return;
+    Promise.all([
+      fetch("/api/auth/student/my-packages", { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
+      fetch("/api/auth/student/my-courses", { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
+    ]).then(([pkgs, crs]) => {
+      const active = Array.isArray(pkgs) ? pkgs.find((p: any) => p.isActive) : null;
+      if (active) {
+        setMembership({
+          packageName: active.packageName,
+          expiresAt: active.expiresAt,
+          remainingSessions: active.remainingSessions,
+          isActive: active.isActive,
+        });
+      }
+      setCourses(Array.isArray(crs) ? crs.slice(0, 3) : []);
+      setMembershipLoading(false);
+    }).catch(() => setMembershipLoading(false));
+  }, [token]);
 
   const now = Date.now();
   const upcoming = bookings.filter(b => {
@@ -53,160 +91,195 @@ export default function DashboardHome() {
 
   const completed = bookings.filter(b => b.status === "completed");
   const totalSpent = completed.reduce((sum, b) => sum + (b.price ?? 0), 0);
-  const pending = bookings.filter(b => b.status === "pending");
 
   const greetingHour = new Date().getHours();
   const greeting = greetingHour < 12 ? "صباح الخير" : greetingHour < 18 ? "مساء الخير" : "مساء النور";
 
+  const daysLeft = membership?.expiresAt
+    ? Math.ceil((new Date(membership.expiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+    : null;
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-xl md:text-2xl font-black text-gray-900">
-            {greeting}، {student?.name?.split(" ")[0] ?? "أهلاً"} 👋
-          </h1>
-          <p className="text-sm text-gray-500 mt-0.5">مرحباً بك في لوحة تحكمك</p>
+    <div className="space-y-6" dir="rtl">
+
+      {/* ── Welcome Banner ── */}
+      <div className="relative overflow-hidden bg-gradient-to-l from-[#19A7CE] to-[#0B2447] rounded-2xl p-5 text-white shadow-lg">
+        <div className="relative z-10">
+          <p className="text-sm text-white/60 font-medium">{greeting}</p>
+          <h1 className="text-2xl font-black mt-0.5">{student?.name?.split(" ")[0] ?? "مرحباً"} 👋</h1>
+          <p className="text-sm text-white/70 mt-1">مرحباً بك في لوحة تحكم WACML</p>
         </div>
-        <Link href="/tutors">
-          <Button className="bg-primary text-white gap-2 rounded-xl shadow-sm shadow-primary/25 w-full sm:w-auto">
-            <Search className="w-4 h-4" />
-            ابحث عن مدرس جديد
-          </Button>
-        </Link>
+        <div className="absolute -left-6 -top-6 w-32 h-32 bg-white/5 rounded-full" />
+        <div className="absolute -right-4 -bottom-8 w-40 h-40 bg-white/5 rounded-full" />
+        <Shield className="absolute left-5 bottom-4 w-16 h-16 text-white/8" />
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      {/* ── Quick Stats ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          {
-            label: "إجمالي الحجوزات",
-            value: bookings.length,
-            icon: BookOpen,
-            color: "text-blue-600",
-            bg: "bg-blue-50",
-          },
-          {
-            label: "جلسات مكتملة",
-            value: completed.length,
-            icon: TrendingUp,
-            color: "text-emerald-600",
-            bg: "bg-emerald-50",
-          },
-          {
-            label: "مواعيد قادمة",
-            value: upcoming.length,
-            icon: Calendar,
-            color: "text-violet-600",
-            bg: "bg-violet-50",
-          },
-          {
-            label: "إجمالي المدفوع",
-            value: `${totalSpent} ${currencySymbol}`,
-            icon: Star,
-            color: "text-amber-600",
-            bg: "bg-amber-50",
-          },
-        ].map(({ label, value, icon: Icon, color, bg }) => (
-          <div key={label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-            <div className={`w-9 h-9 ${bg} rounded-xl flex items-center justify-center mb-3`}>
-              <Icon className={`w-4.5 h-4.5 ${color} w-5 h-5`} />
+          { label: "المواعيد القادمة", value: upcoming.length, icon: Calendar, color: "text-blue-600", bg: "bg-blue-50", href: "/dashboard/bookings" },
+          { label: "الجلسات المكتملة", value: completed.length, icon: CheckCircle2, color: "text-green-600", bg: "bg-green-50", href: "/dashboard/bookings" },
+          { label: `المدفوعات (${currencySymbol})`, value: totalSpent.toLocaleString(), icon: CreditCard, color: "text-[#0B2447]", bg: "bg-[#0B2447]/5", href: "/dashboard/payments" },
+          { label: "الدورات المسجلة", value: courses.length, icon: GraduationCap, color: "text-[#19A7CE]", bg: "bg-[#19A7CE]/10", href: "/dashboard/courses" },
+        ].map((s, i) => (
+          <Link key={i} href={s.href}>
+            <div className={`${s.bg} rounded-2xl p-4 cursor-pointer hover:scale-[1.02] transition-transform`}>
+              <s.icon className={`w-5 h-5 ${s.color} mb-2`} />
+              <div className={`text-xl font-black ${s.color}`}>{s.value}</div>
+              <div className="text-xs text-gray-500 mt-0.5">{s.label}</div>
             </div>
-            <div className="text-xl font-black text-gray-900 leading-none">{value}</div>
-            <div className="text-xs text-gray-400 mt-1">{label}</div>
-          </div>
+          </Link>
         ))}
       </div>
 
-      {/* Upcoming sessions */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-50">
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-primary" />
-            <h2 className="font-bold text-gray-900 text-sm">الجلسات القادمة</h2>
-          </div>
-          <Link href="/dashboard/bookings">
-            <button className="text-xs text-primary font-medium flex items-center gap-1 hover:underline">
-              كل الحجوزات
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-          </Link>
-        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
-        {isLoading ? (
-          <div className="p-4 space-y-3">
-            {[1,2].map(i => <div key={i} className="h-16 bg-gray-100 animate-pulse rounded-xl" />)}
+        {/* ── Membership Card ── */}
+        <Link href="/dashboard/membership">
+          <div className="lg:col-span-1 bg-white rounded-2xl border border-gray-100 shadow-sm p-5 cursor-pointer hover:shadow-md transition-shadow h-full">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Crown className="w-4 h-4 text-[#F5A623]" />
+                <span className="text-sm font-black text-[#0B2447]">عضويتي</span>
+              </div>
+              <ArrowUpRight className="w-4 h-4 text-gray-300" />
+            </div>
+            {membershipLoading ? (
+              <div className="flex items-center justify-center h-20">
+                <Loader2 className="w-5 h-5 animate-spin text-gray-300" />
+              </div>
+            ) : membership ? (
+              <div className="space-y-3">
+                <div>
+                  <div className="text-xs text-gray-400">الخطة الحالية</div>
+                  <div className="font-black text-[#0B2447] text-base leading-tight">{membership.packageName}</div>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-gray-400">الجلسات المتبقية</span>
+                  <span className="font-black text-[#19A7CE] text-lg">{membership.remainingSessions}</span>
+                </div>
+                {daysLeft !== null && (
+                  <div className={`flex items-center gap-2 p-2.5 rounded-xl text-xs font-medium ${
+                    daysLeft <= 14 ? "bg-amber-50 text-amber-700" : "bg-green-50 text-green-700"
+                  }`}>
+                    <Clock className="w-3.5 h-3.5 flex-shrink-0" />
+                    {daysLeft <= 0 ? "انتهت صلاحية الاشتراك" : daysLeft <= 14 ? `ينتهي خلال ${daysLeft} يوم` : `متبقٍ ${daysLeft} يوم`}
+                  </div>
+                )}
+                <div className="flex items-center gap-1.5 pt-1">
+                  <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                  <span className="text-xs text-gray-400">نشط</span>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-4">
+                <Crown className="w-8 h-8 text-gray-200 mx-auto mb-2" />
+                <p className="text-xs text-gray-400 mb-3">لا يوجد اشتراك نشط</p>
+                <a href="/packages" onClick={e => e.stopPropagation()} className="text-xs font-bold text-[#19A7CE] underline">
+                  اشترك الآن
+                </a>
+              </div>
+            )}
           </div>
-        ) : upcoming.length === 0 ? (
-          <div className="py-10 text-center">
-            <Calendar className="w-10 h-10 mx-auto mb-2 text-gray-200" />
-            <p className="text-sm text-gray-400">لا توجد جلسات قادمة</p>
-            <Link href="/tutors">
-              <button className="mt-3 text-xs text-primary font-medium hover:underline">احجز جلسة الآن</button>
+        </Link>
+
+        {/* ── Upcoming Sessions ── */}
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-[#19A7CE]" />
+              <span className="text-sm font-black text-[#0B2447]">المواعيد القادمة</span>
+            </div>
+            <Link href="/dashboard/bookings" className="flex items-center gap-1 text-xs text-[#19A7CE] font-bold hover:underline">
+              عرض الكل <ChevronLeft className="w-3.5 h-3.5" />
             </Link>
           </div>
-        ) : (
-          <div className="divide-y divide-gray-50">
-            {upcoming.slice(0, 4).map(b => (
-              <div key={b.id} className="flex items-center gap-4 px-5 py-4 hover:bg-gray-50 transition-colors">
-                <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-                  {(b.tutorName ?? "م").charAt(0)}
+          {isLoading ? (
+            <div className="flex items-center justify-center h-24">
+              <Loader2 className="w-5 h-5 animate-spin text-gray-300" />
+            </div>
+          ) : upcoming.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-24 text-center">
+              <Calendar className="w-8 h-8 text-gray-200 mb-2" />
+              <p className="text-sm text-gray-400">لا توجد مواعيد قادمة</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {upcoming.slice(0, 3).map(b => (
+                <div key={b.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0B2447] to-[#19A7CE] flex items-center justify-center flex-shrink-0">
+                    <Calendar className="w-4 h-4 text-white" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-bold text-gray-800 truncate">{b.subject} — {b.tutorName}</div>
+                    <div className="text-xs text-gray-400">{formatShortDate(b.date as string)} • {formatTime(b.date as string)}</div>
+                  </div>
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0 ${STATUS_COLORS[b.status as string] ?? "bg-gray-100 text-gray-600"}`}>
+                    {STATUS_LABELS[b.status as string] ?? b.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── My Courses Preview ── */}
+      {courses.length > 0 && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <GraduationCap className="w-4 h-4 text-[#19A7CE]" />
+              <span className="text-sm font-black text-[#0B2447]">دوراتي</span>
+            </div>
+            <Link href="/dashboard/courses" className="flex items-center gap-1 text-xs text-[#19A7CE] font-bold hover:underline">
+              عرض الكل <ChevronLeft className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <div className="space-y-3">
+            {courses.map((c, i) => (
+              <div key={i} className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-[#19A7CE]/10 flex items-center justify-center flex-shrink-0">
+                  <BookOpen className="w-4 h-4 text-[#19A7CE]" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-sm text-gray-900 truncate">{b.tutorName ?? "مدرس"}</div>
-                  <div className="text-xs text-gray-400 truncate">{b.subject ?? ""}</div>
+                  <div className="text-sm font-semibold text-gray-800 truncate">{c.course?.title ?? "—"}</div>
+                  <div className="flex items-center gap-2 mt-1">
+                    <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${c.progress}%`,
+                          background: c.progress === 100 ? "#22c55e" : "linear-gradient(90deg,#19A7CE,#0B2447)",
+                        }}
+                      />
+                    </div>
+                    <span className="text-xs text-gray-400 w-10 text-left">{c.progress}%</span>
+                  </div>
                 </div>
-                <div className="text-right flex-shrink-0">
-                  <div className="text-xs font-semibold text-gray-700">{formatShortDate(b.date as string)}</div>
-                  <div className="text-xs text-primary font-bold">{formatTime(b.date as string)}</div>
-                </div>
-                <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 ${STATUS_COLORS[b.status] ?? "bg-gray-100 text-gray-600"}`}>
-                  {STATUS_LABELS[b.status] ?? b.status}
-                </span>
+                {c.status === "completed" && <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0" />}
               </div>
             ))}
           </div>
-        )}
-      </div>
-
-      {/* Quick Actions */}
-      <div>
-        <h2 className="font-bold text-gray-900 text-sm mb-3">روابط سريعة</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {[
-            { href: "/tutors", icon: Search, label: "ابحث عن مدرس", color: "text-blue-600", bg: "bg-blue-50 hover:bg-blue-100" },
-            { href: "/dashboard/bookings", icon: BookOpen, label: "حجوزاتي", color: "text-violet-600", bg: "bg-violet-50 hover:bg-violet-100" },
-            { href: "/dashboard/chat", icon: MessageSquare, label: "رسائلي", color: "text-emerald-600", bg: "bg-emerald-50 hover:bg-emerald-100" },
-            { href: "/dashboard/profile", icon: Star, label: "ملفي الشخصي", color: "text-amber-600", bg: "bg-amber-50 hover:bg-amber-100" },
-          ].map(({ href, icon: Icon, label, color, bg }) => (
-            <Link key={href} href={href}>
-              <div className={`${bg} rounded-2xl p-4 flex flex-col items-center gap-2 cursor-pointer transition-colors group`}>
-                <Icon className={`w-6 h-6 ${color}`} />
-                <span className="text-xs font-semibold text-gray-700">{label}</span>
-                <ArrowUpRight className={`w-3 h-3 ${color} opacity-0 group-hover:opacity-100 transition-opacity`} />
-              </div>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* Pending confirmations */}
-      {pending.length > 0 && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
-          <div className="w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center flex-shrink-0">
-            <Clock className="w-4 h-4 text-amber-600" />
-          </div>
-          <div className="flex-1">
-            <div className="font-bold text-sm text-amber-800">
-              لديك {pending.length} {pending.length === 1 ? "حجز" : "حجوزات"} في انتظار التأكيد
-            </div>
-            <p className="text-xs text-amber-600 mt-0.5">سيقوم المدرس بتأكيد موعدك قريباً</p>
-          </div>
-          <Link href="/dashboard/bookings">
-            <button className="text-xs text-amber-700 font-semibold hover:underline flex-shrink-0">عرض</button>
-          </Link>
         </div>
       )}
+
+      {/* ── Quick Links ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { label: "حجوزاتي", icon: Calendar, href: "/dashboard/bookings", color: "text-blue-600", bg: "bg-blue-50" },
+          { label: "دوراتي", icon: GraduationCap, href: "/dashboard/courses", color: "text-[#19A7CE]", bg: "bg-[#19A7CE]/10" },
+          { label: "مدفوعاتي", icon: CreditCard, href: "/dashboard/payments", color: "text-[#0B2447]", bg: "bg-[#0B2447]/5" },
+          { label: "الدعم الفني", icon: MessageSquare, href: "/dashboard/support", color: "text-purple-600", bg: "bg-purple-50" },
+        ].map((l, i) => (
+          <Link key={i} href={l.href}>
+            <div className={`${l.bg} rounded-xl p-3 flex flex-col items-center gap-2 cursor-pointer hover:opacity-80 transition`}>
+              <l.icon className={`w-5 h-5 ${l.color}`} />
+              <span className="text-xs font-bold text-gray-700">{l.label}</span>
+            </div>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

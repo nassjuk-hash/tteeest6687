@@ -21,6 +21,9 @@ import ReviewsPage from "@/pages/dashboard/reviews";
 import ProfilePage from "@/pages/dashboard/profile";
 import DashboardTrialSessions from "@/pages/dashboard/trial-sessions";
 import SupportPage from "@/pages/dashboard/support";
+import MembershipPage from "@/pages/dashboard/membership";
+import MyCoursesPage from "@/pages/dashboard/courses";
+import PaymentsPage from "@/pages/dashboard/payments";
 
 import SubjectsPage from "@/pages/subjects";
 import PackagesPage from "@/pages/packages";
@@ -80,6 +83,15 @@ function Router() {
       </Route>
       <Route path="/dashboard/support">
         {() => <DashboardLayout><SupportPage /></DashboardLayout>}
+      </Route>
+      <Route path="/dashboard/membership">
+        {() => <DashboardLayout><MembershipPage /></DashboardLayout>}
+      </Route>
+      <Route path="/dashboard/courses">
+        {() => <DashboardLayout><MyCoursesPage /></DashboardLayout>}
+      </Route>
+      <Route path="/dashboard/payments">
+        {() => <DashboardLayout><PaymentsPage /></DashboardLayout>}
       </Route>
       <Route path="/dashboard">
         {() => <DashboardLayout><DashboardHome /></DashboardLayout>}

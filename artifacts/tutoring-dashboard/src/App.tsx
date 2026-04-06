@@ -29,6 +29,10 @@ import Roles from "@/pages/roles";
 import EducationalSystem from "@/pages/educational-system";
 import CrmPage from "@/pages/crm";
 import SupportPage from "@/pages/support";
+import CourseCategories from "@/pages/courses/categories";
+import CoursesPage from "@/pages/courses/index";
+import EnrollmentsPage from "@/pages/courses/enrollments";
+import MembershipsPage from "@/pages/members/memberships";
 import { SettingsProvider } from "@/contexts/SettingsContext";
 
 const queryClient = new QueryClient({
@@ -85,6 +89,10 @@ function Router() {
       <Route path="/educational-system">{() => <ProtectedRoute component={EducationalSystem} />}</Route>
       <Route path="/crm">{() => <ProtectedRoute component={CrmPage} />}</Route>
       <Route path="/support">{() => <ProtectedRoute component={SupportPage} />}</Route>
+      <Route path="/courses/categories">{() => <ProtectedRoute component={CourseCategories} />}</Route>
+      <Route path="/courses/enrollments">{() => <ProtectedRoute component={EnrollmentsPage} />}</Route>
+      <Route path="/courses">{() => <ProtectedRoute component={CoursesPage} />}</Route>
+      <Route path="/members/memberships">{() => <ProtectedRoute component={MembershipsPage} />}</Route>
       <Route component={NotFound} />
     </Switch>
   );

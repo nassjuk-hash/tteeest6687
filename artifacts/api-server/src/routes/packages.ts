@@ -20,6 +20,7 @@ const PackageBodySchema = z.object({
   isActive: z.boolean().default(true),
   description: z.string().nullable().optional(),
   features: z.array(FeatureSchema).default([]),
+  permissions: z.array(z.string()).default([]),
   sortOrder: z.number().int().default(0),
 });
 
@@ -38,6 +39,7 @@ function mapPackage(p: typeof packagesTable.$inferSelect) {
     isActive: p.isActive,
     description: p.description ?? null,
     features: (p.features as { text: string; included: boolean }[]) ?? [],
+    permissions: (p.permissions as string[]) ?? [],
     sortOrder: p.sortOrder,
     createdAt: p.createdAt.toISOString(),
   };
@@ -81,6 +83,7 @@ router.post("/packages", async (req, res): Promise<void> => {
     isActive: data.isActive,
     description: data.description ?? null,
     features: data.features,
+    permissions: data.permissions ?? [],
     sortOrder: data.sortOrder,
   }).returning();
   res.status(201).json(mapPackage(pkg));
@@ -110,6 +113,7 @@ router.put("/packages/:id", async (req, res): Promise<void> => {
   if (data.isActive !== undefined) updateData.isActive = data.isActive;
   if (data.description !== undefined) updateData.description = data.description;
   if (data.features !== undefined) updateData.features = data.features;
+  if (data.permissions !== undefined) updateData.permissions = data.permissions;
   if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
 
   const [pkg] = await db.update(packagesTable).set(updateData).where(eq(packagesTable.id, id)).returning();

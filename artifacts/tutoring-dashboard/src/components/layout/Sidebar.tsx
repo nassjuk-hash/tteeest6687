@@ -27,6 +27,10 @@ import {
   Users2,
   Ticket,
   LogOut,
+  Video,
+  Tag,
+  UserCheck,
+  Layers,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSettings } from "@/contexts/SettingsContext";
@@ -67,12 +71,16 @@ const financeSubNav = [
 ];
 
 const membersSubNav = [
-  { name: "الأعضاء",        href: "/members", icon: Users },
-  { name: "تخصيص الأدوار", href: "/roles",   icon: Shield },
+  { name: "الأعضاء",          href: "/members",              icon: Users },
+  { name: "عضويات الأعضاء",   href: "/members/memberships",  icon: Package },
+  { name: "تخصيص الأدوار",    href: "/roles",                icon: Shield },
 ];
 
 const educationalSubNav = [
-  { name: "الأكاديمية الطبية", href: "/educational-system", icon: Construction },
+  { name: "البرامج والمناهج",  href: "/educational-system", icon: Layers },
+  { name: "تصنيفات الكورسات", href: "/courses/categories",  icon: Tag },
+  { name: "الكورسات",          href: "/courses",             icon: Video },
+  { name: "التسجيلات",         href: "/courses/enrollments", icon: UserCheck },
 ];
 
 const crmSubNav = [
@@ -208,8 +216,8 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
   const isFinanceActive = location === "/finance" || location.startsWith("/finance/");
   const isSettingsActive = location === "/settings";
   const isBookingsActive = location === "/bookings" || location.startsWith("/bookings");
-  const isMembersActive = location === "/members" || location === "/roles";
-  const isEducationalActive = location.startsWith("/educational-system");
+  const isMembersActive = location.startsWith("/members") || location === "/roles";
+  const isEducationalActive = location.startsWith("/educational-system") || location.startsWith("/courses");
   const isCrmActive = location.startsWith("/crm");
   const [financeOpen, setFinanceOpen] = useState(isFinanceActive);
   const [bookingsOpen, setBookingsOpen] = useState(isBookingsActive);

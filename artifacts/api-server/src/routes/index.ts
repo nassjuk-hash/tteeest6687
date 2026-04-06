@@ -26,6 +26,7 @@ import membersRouter from "./members";
 import supportRouter from "./support";
 import adminAuthRouter from "./admin-auth";
 import adminBadgesRouter from "./admin-badges";
+import coursesRouter from "./courses";
 
 const router: IRouter = Router();
 
@@ -56,5 +57,6 @@ router.use(adminAuthRouter);
 router.use(adminBadgesRouter);
 router.use(tutorApplicationsRouter);
 router.use(tutorPortalRouter);
+router.use(coursesRouter);
 
 export default router;

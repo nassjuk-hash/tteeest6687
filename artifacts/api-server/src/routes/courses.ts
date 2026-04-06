@@ -517,6 +517,7 @@ const LessonBody = z.object({
   durationMinutes: z.number().int().min(0).default(0),
   sortOrder: z.number().int().default(0),
   isPreview: z.boolean().default(false),
+  isLocked: z.boolean().default(false),
   isActive: z.boolean().default(true),
 });
 
@@ -534,6 +535,7 @@ function mapLesson(l: typeof courseLessonsTable.$inferSelect) {
     durationMinutes: l.durationMinutes,
     sortOrder: l.sortOrder,
     isPreview: l.isPreview,
+    isLocked: (l as any).isLocked ?? false,
     isActive: l.isActive,
     createdAt: l.createdAt.toISOString(),
   };
@@ -568,6 +570,7 @@ router.post("/course-lessons", async (req, res): Promise<void> => {
     sortOrder: d.sortOrder,
     isPreview: d.isPreview,
     isActive: d.isActive,
+    isLocked: d.isLocked ?? false,
   } as any).returning();
   res.status(201).json(mapLesson(lesson));
 });

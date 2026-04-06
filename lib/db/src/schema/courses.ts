@@ -64,6 +64,7 @@ export const courseLessonsTable = pgTable("course_lessons", {
   durationMinutes: integer("duration_minutes").notNull().default(0),
   sortOrder: integer("sort_order").notNull().default(0),
   isPreview: boolean("is_preview").notNull().default(false),
+  isLocked: boolean("is_locked").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),

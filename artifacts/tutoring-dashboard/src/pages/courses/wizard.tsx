@@ -43,6 +43,7 @@ interface Lesson {
   quizData: { questions: QuizQuestion[] };
   durationMinutes: number;
   isPreview: boolean;
+  isLocked: boolean;
   sortOrder: number;
   saved: boolean;
 }
@@ -73,7 +74,7 @@ function emptyLesson(sortOrder: number): Lesson {
     _tempId: tempId(), title: "", type: "video",
     videoUrl: "", videoType: "link", fileUrl: "",
     quizData: { questions: [] },
-    durationMinutes: 0, isPreview: false,
+    durationMinutes: 0, isPreview: false, isLocked: false,
     sortOrder, saved: false,
   };
 }
@@ -713,6 +714,19 @@ function LessonEditor({
         ))}
 
         <div className="mr-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => updateLesson({ isLocked: !lesson.isLocked })}
+            title={lesson.isLocked ? "الدرس مقفل — انقر للفتح" : "الدرس مفتوح — انقر للقفل"}
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition-all border ${
+              lesson.isLocked
+                ? "bg-red-50 border-red-200 text-red-600 hover:bg-red-100"
+                : "bg-gray-50 border-gray-200 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+            }`}
+          >
+            <Lock className={`w-3 h-3 ${lesson.isLocked ? "text-red-500" : "text-gray-400"}`} />
+            {lesson.isLocked ? "مقفل" : "مفتوح"}
+          </button>
           <label className="flex items-center gap-1 text-xs text-gray-400 cursor-pointer">
             <input
               type="checkbox"
@@ -1022,7 +1036,7 @@ function Step2({
               ? { questions: [], zoomMeeting: lesson.zoomData ?? {} }
               : lesson.quizData,
             durationMinutes: lesson.type === "zoom" ? (lesson.zoomData?.durationMinutes ?? lesson.durationMinutes) : lesson.durationMinutes,
-            isPreview: lesson.isPreview, sortOrder: li,
+            isPreview: lesson.isPreview, isLocked: lesson.isLocked, sortOrder: li,
           };
           if (!lesson.id) {
             const r = await fetch(`${BASE}/course-lessons`, {
@@ -1351,7 +1365,7 @@ export default function CourseWizard({ courseId: editId }: { courseId?: number }
                 quizData: isZoom ? { questions: [] } : qd,
                 zoomData: isZoom ? (qd.zoomMeeting ?? {}) : undefined,
                 durationMinutes: l.durationMinutes ?? 0,
-                isPreview: l.isPreview ?? false, sortOrder: l.sortOrder ?? 0,
+                isPreview: l.isPreview ?? false, isLocked: (l as any).isLocked ?? false, sortOrder: l.sortOrder ?? 0,
                 saved: true,
               };
             }),

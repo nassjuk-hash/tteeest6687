@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { BookOpen, Clock, Users, Award, Loader2, AlertCircle, PlayCircle, CheckCircle2, ChevronRight, Filter, BarChart2 } from "lucide-react";
+import { BookOpen, Clock, Users, Award, Loader2, AlertCircle, PlayCircle, CheckCircle2, ChevronRight, Filter, BarChart2, Play, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLocation } from "wouter";
 
 interface EnrolledCourse {
   enrollmentId: number;
@@ -82,6 +83,7 @@ function ProgressBar({ value }: { value: number }) {
 
 export default function MyCoursesPage() {
   const { token } = useAuth();
+  const [, setLocation] = useLocation();
   const [enrollments, setEnrollments] = useState<EnrolledCourse[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "active" | "completed">("all");
@@ -266,6 +268,24 @@ export default function MyCoursesPage() {
                       ))}
                     </div>
                   )}
+
+                  {/* CTA */}
+                  <div className="mt-3 pt-3 border-t border-gray-50 flex items-center justify-between">
+                    <button
+                      onClick={() => setLocation(`/courses/${e.courseId}/learn`)}
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black text-white shadow-md active:scale-95 transition-all"
+                      style={{ background: e.status === "completed" ? "linear-gradient(135deg,#059669,#10b981)" : "linear-gradient(135deg,#0B2447,#19A7CE)" }}
+                    >
+                      <Play className="w-3 h-3" />
+                      {e.status === "completed" ? "مراجعة الكورس" : e.progress > 0 ? "استكمل التعلم" : "ابدأ التعلم"}
+                      <ArrowLeft className="w-3 h-3" />
+                    </button>
+                    {e.status === "completed" && (
+                      <span className="text-[10px] text-emerald-600 font-bold flex items-center gap-1">
+                        <Award className="w-3 h-3" /> أكملت الكورس
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

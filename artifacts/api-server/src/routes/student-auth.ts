@@ -1,5 +1,5 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
-import { db, studentsTable, bookingsTable, reviewsTable, conversationsTable, messagesTable, tutorsTable, supportTicketsTable, studentPackagesTable, packagesTable, courseEnrollmentsTable, coursesTable } from "@workspace/db";
+import { db, studentsTable, bookingsTable, reviewsTable, conversationsTable, messagesTable, tutorsTable, supportTicketsTable, studentPackagesTable, packagesTable, courseEnrollmentsTable, coursesTable, courseLessonsTable } from "@workspace/db";
 import { eq, sql, desc, asc, and, inArray } from "drizzle-orm";
 import { createHash } from "crypto";
 import { z } from "zod";
@@ -799,6 +799,36 @@ router.get("/auth/student/enrollment-status/:courseId", requireStudent, async (r
     and(eq(courseEnrollmentsTable.studentId, student.id), eq(courseEnrollmentsTable.courseId, courseId), eq(courseEnrollmentsTable.status, "active"))
   );
   res.json({ enrolled: !!enrollment, enrollment: enrollment ?? null });
+});
+
+/* ── Update course progress (mark lesson complete) ── */
+router.post("/auth/student/update-progress", requireStudent, async (req, res): Promise<void> => {
+  const student = (req as any).student as typeof studentsTable.$inferSelect;
+  const { courseId, completedLessonIds } = req.body;
+  if (!courseId) { res.status(400).json({ error: "courseId مطلوب" }); return; }
+
+  const [enrollment] = await db.select().from(courseEnrollmentsTable).where(
+    and(eq(courseEnrollmentsTable.studentId, student.id), eq(courseEnrollmentsTable.courseId, courseId))
+  );
+  if (!enrollment) { res.status(404).json({ error: "التسجيل غير موجود" }); return; }
+
+  const totalLessons = await db.select().from(courseLessonsTable)
+    .where(and(eq(courseLessonsTable.courseId, courseId), eq(courseLessonsTable.isActive, true)));
+  const total = totalLessons.length;
+  const completed = Array.isArray(completedLessonIds) ? completedLessonIds.length : 0;
+  const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
+  const isCompleted = progress >= 100;
+
+  const [updated] = await db.update(courseEnrollmentsTable)
+    .set({
+      progress,
+      status: isCompleted ? "completed" : "active",
+      completedAt: isCompleted ? new Date() : null,
+    })
+    .where(eq(courseEnrollmentsTable.id, enrollment.id))
+    .returning();
+
+  res.json({ progress, status: updated.status });
 });
 
 router.post("/auth/student/request-cancel-renewal", requireStudent, async (req, res): Promise<void> => {

@@ -575,6 +575,13 @@ router.post("/course-lessons", async (req, res): Promise<void> => {
   res.status(201).json(mapLesson(lesson));
 });
 
+router.get("/course-lessons/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const [lesson] = await db.select().from(courseLessonsTable).where(eq(courseLessonsTable.id, id));
+  if (!lesson) { res.status(404).json({ error: "Lesson not found" }); return; }
+  res.json(mapLesson(lesson));
+});
+
 router.put("/course-lessons/:id", async (req, res): Promise<void> => {
   const id = parseInt(req.params.id, 10);
   const parsed = LessonBody.partial().safeParse(req.body);

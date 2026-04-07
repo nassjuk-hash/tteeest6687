@@ -1,59 +1,143 @@
 import { AdminLayout } from "@/components/layout/AdminLayout";
-import {
-  useGetRevenueReport,
-  useGetTutorReport,
-  useGetStudentReport,
-  useGetSubjectReport,
-  useGetPerformanceReport,
-  useGetDashboardStats,
-} from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  Legend, RadialBarChart, RadialBar,
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, Legend, RadarChart, PolarGrid,
+  PolarAngleAxis, Radar,
 } from "recharts";
 import {
-  TrendingUp, TrendingDown, Users, BookOpen, DollarSign,
-  Star, Award, Target, BarChart2, PieChartIcon, Download,
-  RefreshCw, GraduationCap, Layers, CheckCircle, XCircle,
-  Monitor, MapPin, ArrowUpRight, ArrowDownRight, Minus, Activity,
+  Users, TrendingUp, TrendingDown, Award, ShieldCheck, BookOpen,
+  Stethoscope, Building2, HeartPulse, FileText, BarChart2,
+  Activity, Download, ArrowUpRight, ArrowDownRight, Minus,
+  GraduationCap, Target, DollarSign, CheckCircle, AlertTriangle,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { format } from "date-fns";
 import { ar } from "date-fns/locale";
-import { useSettings } from "@/contexts/SettingsContext";
 
-const COLORS = [
-  "#6366f1", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981",
-  "#3b82f6", "#ef4444", "#14b8a6", "#f97316", "#84cc16",
+/* ─── Brand colors ─── */
+const NAVY  = "#0B2447";
+const TEAL  = "#19A7CE";
+const GOLD  = "#F5A623";
+const COLORS = [TEAL, GOLD, "#10b981", "#8b5cf6", "#ef4444", "#f97316", "#3b82f6", "#84cc16"];
+
+/* ─── Dummy data ─── */
+const memberGrowth = [
+  { month: "يوليو",    أطباء: 210, عيادات: 58,  مستشفيات: 14, شركات: 7  },
+  { month: "أغسطس",   أطباء: 225, عيادات: 63,  مستشفيات: 15, شركات: 7  },
+  { month: "سبتمبر",  أطباء: 238, عيادات: 70,  مستشفيات: 16, شركات: 8  },
+  { month: "أكتوبر",  أطباء: 252, عيادات: 74,  مستشفيات: 17, شركات: 9  },
+  { month: "نوفمبر",  أطباء: 267, عيادات: 79,  مستشفيات: 18, شركات: 10 },
+  { month: "ديسمبر",  أطباء: 280, عيادات: 83,  مستشفيات: 19, شركات: 11 },
+  { month: "يناير",   أطباء: 295, عيادات: 88,  مستشفيات: 20, شركات: 11 },
+  { month: "فبراير",  أطباء: 311, عيادات: 94,  مستشفيات: 22, شركات: 12 },
+  { month: "مارس",    أطباء: 328, عيادات: 99,  مستشفيات: 23, شركات: 13 },
+  { month: "أبريل",   أطباء: 342, عيادات: 104, مستشفيات: 24, شركات: 14 },
+  { month: "مايو",    أطباء: 357, عيادات: 109, مستشفيات: 25, شركات: 15 },
+  { month: "يونيو",   أطباء: 374, عيادات: 115, مستشفيات: 27, شركات: 16 },
 ];
 
+const memberTypeData = [
+  { name: "أطباء",             value: 374, color: TEAL,     icon: Stethoscope },
+  { name: "عيادات",            value: 115, color: GOLD,     icon: Building2   },
+  { name: "مستشفيات صغيرة",   value: 18,  color: "#10b981", icon: Building2  },
+  { name: "مستشفيات كبيرة",   value: 9,   color: "#8b5cf6", icon: Building2  },
+  { name: "شركات تأمين",      value: 16,  color: "#ef4444", icon: ShieldCheck },
+];
+
+const packageRevenue = [
+  { month: "يناير",  طبيب: 88500,  عيادة: 105600, "مستشفى صغير": 90000, "مستشفى كبير": 72000 },
+  { month: "فبراير", طبيب: 93300,  عيادة: 112800, "مستشفى صغير": 95000, "مستشفى كبير": 84000 },
+  { month: "مارس",   طبيب: 98400,  عيادة: 118200, "مستشفى صغير": 100000,"مستشفى كبير": 96000 },
+  { month: "أبريل",  طبيب: 102600, عيادة: 124800, "مستشفى صغير": 90000, "مستشفى كبير": 96000 },
+  { month: "مايو",   طبيب: 107100, عيادة: 130800, "مستشفى صغير": 100000,"مستشفى كبير": 108000},
+  { month: "يونيو",  طبيب: 112200, عيادة: 138000, "مستشفى صغير": 108000,"مستشفى كبير": 120000},
+];
+
+const cmeMonthly = [
+  { month: "يوليو",   مكتملة: 42,  قيد_التقدم: 18, مسجلون: 67  },
+  { month: "أغسطس",  مكتملة: 55,  قيد_التقدم: 24, مسجلون: 81  },
+  { month: "سبتمبر", مكتملة: 63,  قيد_التقدم: 29, مسجلون: 94  },
+  { month: "أكتوبر", مكتملة: 71,  قيد_التقدم: 32, مسجلون: 108 },
+  { month: "نوفمبر", مكتملة: 84,  قيد_التقدم: 38, مسجلون: 127 },
+  { month: "ديسمبر", مكتملة: 96,  قيد_التقدم: 41, مسجلون: 142 },
+  { month: "يناير",  مكتملة: 108, قيد_التقدم: 47, مسجلون: 159 },
+  { month: "فبراير", مكتملة: 122, قيد_التقدم: 53, مسجلون: 178 },
+  { month: "مارس",   مكتملة: 137, قيد_التقدم: 58, مسجلون: 198 },
+  { month: "أبريل",  مكتملة: 149, قيد_التقدم: 64, مسجلون: 214 },
+  { month: "مايو",   مكتملة: 163, قيد_التقدم: 71, مسجلون: 234 },
+  { month: "يونيو",  مكتملة: 178, قيد_التقدم: 77, مسجلون: 256 },
+];
+
+const topCourses = [
+  { name: "المسؤولية الطبية وأخلاقيات المهنة",   enrolled: 312, completed: 267, rating: 4.8 },
+  { name: "إدارة مخاطر التقاضي الطبي",           enrolled: 284, completed: 239, rating: 4.7 },
+  { name: "توثيق الملفات الطبية والإثبات القانوني", enrolled: 261, completed: 218, rating: 4.6 },
+  { name: "أساسيات التأمين الطبي",               enrolled: 238, completed: 194, rating: 4.5 },
+  { name: "الأخطاء الجراحية والدعاوى القضائية",  enrolled: 196, completed: 157, rating: 4.7 },
+  { name: "حوكمة المستشفيات وسلامة المريض",       enrolled: 172, completed: 138, rating: 4.5 },
+];
+
+const revenueMonthly = [
+  { month: "يوليو",   إيرادات: 285000 },
+  { month: "أغسطس",  إيرادات: 312000 },
+  { month: "سبتمبر", إيرادات: 334000 },
+  { month: "أكتوبر", إيرادات: 298000 },
+  { month: "نوفمبر", إيرادات: 356000 },
+  { month: "ديسمبر", إيرادات: 389000 },
+  { month: "يناير",  إيرادات: 365000 },
+  { month: "فبراير", إيرادات: 401000 },
+  { month: "مارس",   إيرادات: 432000 },
+  { month: "أبريل",  إيرادات: 418000 },
+  { month: "مايو",   إيرادات: 457000 },
+  { month: "يونيو",  إيرادات: 495000 },
+];
+
+const renewalRate = [
+  { name: "طبيب",           rate: 87, color: TEAL  },
+  { name: "عيادة",          rate: 91, color: GOLD  },
+  { name: "مستشفى صغير",  rate: 94, color: "#10b981" },
+  { name: "مستشفى كبير",  rate: 96, color: "#8b5cf6" },
+];
+
+/* ─── Helpers ─── */
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="bg-card border border-border shadow-lg rounded-xl px-4 py-3 text-sm" dir="rtl">
+      <p className="font-semibold text-foreground mb-1">{label}</p>
+      {payload.map((p: any, i: number) => (
+        <p key={i} style={{ color: p.color }} className="text-xs">
+          {p.name}: <span className="font-bold">{typeof p.value === "number" ? p.value.toLocaleString("ar-SA") : p.value}</span>
+        </p>
+      ))}
+    </div>
+  );
+};
+
 function StatCard({
-  title, value, sub, icon: Icon, trend, trendVal, color = "primary", loading,
+  title, value, sub, icon: Icon, trend, trendVal, color = "teal",
 }: {
   title: string; value: string | number; sub?: string;
   icon: React.ElementType; trend?: "up" | "down" | "neutral"; trendVal?: string;
-  color?: string; loading?: boolean;
+  color?: "teal" | "gold" | "navy" | "green" | "red" | "violet";
 }) {
   const colorMap: Record<string, string> = {
-    primary: "bg-primary/10 text-primary",
-    green: "bg-emerald-500/10 text-emerald-600",
-    amber: "bg-amber-500/10 text-amber-600",
-    red: "bg-red-500/10 text-red-600",
+    teal:   "bg-[#19A7CE]/10 text-[#19A7CE]",
+    gold:   "bg-[#F5A623]/10 text-[#F5A623]",
+    navy:   "bg-[#0B2447]/10 text-[#0B2447]",
+    green:  "bg-emerald-500/10 text-emerald-600",
+    red:    "bg-red-500/10 text-red-600",
     violet: "bg-violet-500/10 text-violet-600",
-    blue: "bg-blue-500/10 text-blue-600",
   };
   return (
     <Card className="relative overflow-hidden border border-border/50 shadow-sm hover:shadow-md transition-shadow">
       <CardContent className="pt-5 pb-4 px-5">
         <div className="flex items-start justify-between mb-3">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${colorMap[color] ?? colorMap.primary}`}>
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${colorMap[color]}`}>
             <Icon className="w-5 h-5" />
           </div>
           {trend && trendVal && (
@@ -69,129 +153,70 @@ function StatCard({
             </div>
           )}
         </div>
-        {loading ? (
-          <>
-            <Skeleton className="h-8 w-24 mb-1" />
-            <Skeleton className="h-3 w-32" />
-          </>
-        ) : (
-          <>
-            <div className="text-2xl font-bold tracking-tight mb-0.5">{value}</div>
-            {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
-          </>
-        )}
+        <div className="text-2xl font-bold tracking-tight mb-0.5">{value}</div>
+        {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
       </CardContent>
     </Card>
   );
 }
 
-function SectionHeader({ title, description }: { title: string; description?: string }) {
-  return (
-    <div className="mb-4">
-      <h3 className="text-base font-bold">{title}</h3>
-      {description && <p className="text-xs text-muted-foreground mt-0.5">{description}</p>}
-    </div>
-  );
-}
-
-const CustomTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="bg-card border border-border shadow-lg rounded-xl px-4 py-3 text-sm">
-        <p className="font-semibold text-foreground mb-1">{label}</p>
-        {payload.map((p: any, i: number) => (
-          <p key={i} style={{ color: p.color }} className="text-xs">
-            {p.name}: <span className="font-bold">{typeof p.value === "number" ? p.value.toLocaleString("ar-SA") : p.value}</span>
-          </p>
-        ))}
-      </div>
-    );
-  }
-  return null;
-};
-
-const RatingStars = ({ rating }: { rating: number }) => {
-  const rounded = Math.round(rating * 2) / 2;
-  return (
-    <div className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map(i => (
-        <Star
-          key={i}
-          className={`w-3 h-3 ${i <= rounded ? "text-amber-400 fill-amber-400" : "text-muted-foreground/30"}`}
-        />
-      ))}
-      <span className="text-xs text-muted-foreground mr-1">{rating.toFixed(1)}</span>
-    </div>
-  );
-};
-
+/* ─── Main Component ─── */
 export default function Reports() {
-  const [period, setPeriod] = useState<"daily" | "monthly" | "yearly">("monthly");
-  const [tutorSort, setTutorSort] = useState<"bookings" | "revenue" | "rating">("revenue");
   const [activeTab, setActiveTab] = useState("overview");
-  const { currencySymbol } = useSettings();
-
-  const { data: stats, isLoading: statsLoading } = useGetDashboardStats();
-  const { data: revenueData, isLoading: revenueLoading } = useGetRevenueReport({ period });
-  const { data: tutorData = [], isLoading: tutorLoading } = useGetTutorReport({ sortBy: tutorSort });
-  const { data: studentData = [], isLoading: studentLoading } = useGetStudentReport();
-  const { data: subjectData = [], isLoading: subjectLoading } = useGetSubjectReport();
-  const { data: perfData, isLoading: perfLoading } = useGetPerformanceReport();
-
-  const sessionBreakdownData = useMemo(() => {
-    if (!perfData) return [];
-    return [
-      { name: "أونلاين", value: perfData.totalOnlineSessions, color: "#6366f1" },
-      { name: "حضوري", value: perfData.totalInPersonSessions, color: "#10b981" },
-    ];
-  }, [perfData]);
-
-  const performanceRadial = useMemo(() => [
-    { name: "معدل الإكمال", value: perfData?.completionRate ?? 0, fill: "#10b981" },
-    { name: "معدل الإلغاء", value: perfData?.cancellationRate ?? 0, fill: "#ef4444" },
-  ], [perfData]);
-
   const now = format(new Date(), "d MMMM yyyy، h:mm a", { locale: ar });
+
+  const totalMembers = memberTypeData.reduce((s, m) => s + m.value, 0);
+  const totalRevenue = revenueMonthly.reduce((s, r) => s + r.إيرادات, 0);
+  const totalCme     = cmeMonthly.at(-1)?.مكتملة ?? 0;
 
   return (
     <AdminLayout>
-      <div className="space-y-6 pb-8">
+      <div className="space-y-6 pb-8" dir="rtl">
 
         {/* ── Banner ── */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-bl from-slate-900 via-indigo-950 to-slate-900 p-6 text-white shadow-2xl">
-          <div className="pointer-events-none absolute -top-16 -right-10 w-56 h-56 rounded-full bg-indigo-500/15 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-10 left-10 w-44 h-44 rounded-full bg-violet-500/15 blur-3xl" />
+        <div className="relative overflow-hidden rounded-2xl p-6 text-white shadow-2xl"
+          style={{ background: `linear-gradient(135deg, ${NAVY} 0%, #0d3060 60%, #0a1f3d 100%)` }}>
+          <div className="pointer-events-none absolute -top-16 -right-10 w-64 h-64 rounded-full blur-3xl"
+            style={{ background: `${TEAL}22` }} />
+          <div className="pointer-events-none absolute -bottom-12 left-8 w-48 h-48 rounded-full blur-3xl"
+            style={{ background: `${GOLD}18` }} />
           <div className="pointer-events-none absolute inset-0 opacity-[0.03]"
             style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px)", backgroundSize: "28px 28px" }} />
-          <div className="relative flex items-start justify-between gap-4">
+
+          <div className="relative flex items-start justify-between gap-4 flex-wrap">
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/20 border border-indigo-400/25">
-                  <Activity className="w-4 h-4 text-indigo-300" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl border"
+                  style={{ background: `${TEAL}25`, borderColor: `${TEAL}40` }}>
+                  <BarChart2 className="w-4 h-4" style={{ color: TEAL }} />
                 </div>
-                <span className="text-indigo-300 text-sm font-medium">لوحة الإدارة</span>
+                <span className="text-sm font-medium" style={{ color: TEAL }}>WACML · لوحة الإدارة</span>
               </div>
               <h1 className="text-2xl font-bold tracking-tight">التقارير والإحصائيات</h1>
-              <p className="text-white/45 text-sm mt-1">تحليل شامل لأداء المنصة · آخر تحديث: {now}</p>
+              <p className="text-white/45 text-sm mt-1">تحليل شامل لأداء منصة المسؤولية الطبية · آخر تحديث: {now}</p>
             </div>
-            <button
-              className="flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/18 border border-white/12 px-4 py-2.5 text-sm font-medium text-white transition-all shrink-0">
-              <Download className="w-3.5 h-3.5" />تصدير PDF
+            <button className="flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium text-white transition-all shrink-0"
+              style={{ background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.15)" }}>
+              <Download className="w-3.5 h-3.5" />تصدير التقرير
             </button>
           </div>
-          <div className="relative mt-5 grid grid-cols-4 gap-3">
+
+          {/* KPI Strip */}
+          <div className="relative mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { label: "إجمالي الإيرادات", val: statsLoading ? null : `${(stats?.totalRevenue ?? 0).toLocaleString("ar-SA")} ${currencySymbol}`, icon: DollarSign, accent: "border-emerald-500/40" },
-              { label: "الحجوزات النشطة",  val: statsLoading ? null : (stats?.activeBookings ?? 0), icon: BookOpen, accent: "border-indigo-500/40" },
-              { label: "المدرسون",          val: statsLoading ? null : (stats?.totalTutors ?? 0), icon: GraduationCap, accent: "border-amber-500/40" },
-              { label: "الطلاب",            val: statsLoading ? null : (stats?.totalStudents ?? 0), icon: Users, accent: "border-cyan-500/40" },
+              { label: "إجمالي الأعضاء",      val: totalMembers.toLocaleString("ar-SA"),         icon: Users,          accent: TEAL  },
+              { label: "الاشتراكات النشطة",   val: (totalMembers - 12).toLocaleString("ar-SA"), icon: CheckCircle,    accent: GOLD  },
+              { label: "دورات CME مكتملة",    val: totalCme.toLocaleString("ar-SA"),             icon: GraduationCap,  accent: "#10b981" },
+              { label: "الإيرادات السنوية",   val: `${(totalRevenue/1000).toFixed(0)}k ر.س`,    icon: DollarSign,     accent: "#8b5cf6" },
             ].map(s => (
-              <div key={s.label} className={cn("rounded-xl bg-white/5 border px-4 py-3 flex items-center gap-3", s.accent)}>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 shrink-0">
-                  <s.icon className="w-4 h-4 text-white/70" />
+              <div key={s.label} className="rounded-xl px-4 py-3 flex items-center gap-3"
+                style={{ background: "rgba(255,255,255,0.06)", border: `1px solid ${s.accent}55` }}>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg shrink-0"
+                  style={{ background: `${s.accent}22` }}>
+                  <s.icon className="w-4 h-4" style={{ color: s.accent }} />
                 </div>
                 <div>
-                  {s.val === null ? <div className="h-5 w-16 bg-white/15 rounded animate-pulse mb-0.5" /> : <p className="text-base font-bold leading-none">{s.val}</p>}
+                  <p className="text-base font-bold leading-none">{s.val}</p>
                   <p className="text-white/40 text-[10px] mt-0.5">{s.label}</p>
                 </div>
               </div>
@@ -199,755 +224,356 @@ export default function Reports() {
           </div>
         </div>
 
-        {/* ── Top KPI Strip ── */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
-            title="إجمالي الإيرادات"
-            value={statsLoading ? "—" : `${(stats?.totalRevenue ?? 0).toLocaleString("ar-SA")} ${currencySymbol}`}
-            sub="منذ تأسيس المنصة"
-            icon={DollarSign}
-            color="green"
-            trend={revenueData?.growthRate != null
-              ? revenueData.growthRate >= 0 ? "up" : "down"
-              : "neutral"}
-            trendVal={revenueData?.growthRate != null ? `${Math.abs(revenueData.growthRate)}%` : undefined}
-            loading={statsLoading}
-          />
-          <StatCard
-            title="إيرادات هذا الشهر"
-            value={statsLoading ? "—" : `${(stats?.monthlyRevenue ?? 0).toLocaleString("ar-SA")} ${currencySymbol}`}
-            sub="الشهر الحالي"
-            icon={TrendingUp}
-            color="primary"
-            loading={statsLoading}
-          />
-          <StatCard
-            title="إجمالي الحجوزات"
-            value={statsLoading ? "—" : (stats?.totalBookings ?? 0).toLocaleString("ar-SA")}
-            sub={`${stats?.activeBookings ?? 0} نشط حالياً`}
-            icon={BookOpen}
-            color="violet"
-            loading={statsLoading}
-          />
-          <StatCard
-            title="المستخدمون النشطون"
-            value={statsLoading ? "—" : ((stats?.totalTutors ?? 0) + (stats?.totalStudents ?? 0)).toLocaleString("ar-SA")}
-            sub={`${stats?.totalTutors ?? 0} مدرس · ${stats?.totalStudents ?? 0} طالب`}
-            icon={Users}
-            color="amber"
-            loading={statsLoading}
-          />
-        </div>
-
-        {/* ── Main Tabs ── */}
+        {/* ── Tabs ── */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="bg-card border h-11 rounded-xl px-1 gap-0.5">
+          <TabsList className="bg-card border h-11 rounded-xl px-1 gap-0.5 flex-wrap h-auto">
             {[
-              { value: "overview", label: "نظرة عامة", icon: BarChart2 },
-              { value: "revenue", label: "الإيرادات", icon: DollarSign },
-              { value: "tutors", label: "المدرسون", icon: GraduationCap },
-              { value: "students", label: "الطلاب", icon: Users },
-              { value: "subjects", label: "المواد", icon: Layers },
-              { value: "performance", label: "الأداء", icon: Target },
+              { value: "overview",       label: "نظرة عامة",    icon: BarChart2     },
+              { value: "members",        label: "الأعضاء",      icon: Users         },
+              { value: "subscriptions",  label: "الاشتراكات",   icon: ShieldCheck   },
+              { value: "academy",        label: "الأكاديمية",   icon: GraduationCap },
+              { value: "financial",      label: "المالي",       icon: DollarSign    },
             ].map(tab => (
               <TabsTrigger
                 key={tab.value}
                 value={tab.value}
                 className="flex items-center gap-1.5 text-xs h-8 px-3 rounded-lg data-[state=active]:shadow-sm"
               >
-                <tab.icon className="w-3.5 h-3.5" />
-                {tab.label}
+                <tab.icon className="w-3.5 h-3.5" />{tab.label}
               </TabsTrigger>
             ))}
           </TabsList>
 
-          {/* ────── OVERVIEW TAB ────── */}
+          {/* ══════════════ OVERVIEW ══════════════ */}
           <TabsContent value="overview" className="mt-5 space-y-5">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard title="إجمالي الأعضاء"     value={totalMembers} sub="أطباء · عيادات · مستشفيات · تأمين" icon={Users}         color="teal"   trend="up" trendVal="+8.4%" />
+              <StatCard title="اشتراكات نشطة"      value={totalMembers - 12}  sub="12 تحت المراجعة"                icon={ShieldCheck}   color="gold"   trend="up" trendVal="+6.1%" />
+              <StatCard title="دورات CME مكتملة"   value={totalCme}     sub="هذا الشهر"                          icon={GraduationCap} color="green"  trend="up" trendVal="+9.2%" />
+              <StatCard title="إيرادات هذا الشهر"  value="495,000 ر.س"  sub="يونيو 2025"                         icon={TrendingUp}    color="violet" trend="up" trendVal="+8.3%" />
+            </div>
+
             <div className="grid gap-5 lg:grid-cols-2">
-              {/* Revenue Chart */}
+              {/* Member growth */}
               <Card className="border-border/50 shadow-sm">
                 <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <CardTitle className="text-sm font-bold">الإيرادات عبر الزمن</CardTitle>
-                      <CardDescription className="text-xs mt-0.5">مخطط الإيرادات الشهرية</CardDescription>
-                    </div>
-                    <div className="flex gap-1">
-                      {(["daily", "monthly", "yearly"] as const).map(p => (
-                        <button
-                          key={p}
-                          onClick={() => setPeriod(p)}
-                          className={`text-[10px] px-2.5 py-1 rounded-lg font-medium transition-colors ${
-                            period === p ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent"
-                          }`}
-                        >
-                          {p === "daily" ? "يومي" : p === "monthly" ? "شهري" : "سنوي"}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <CardTitle className="text-sm font-bold">نمو الأعضاء الشهري</CardTitle>
+                  <CardDescription className="text-xs">توزيع الأعضاء حسب النوع</CardDescription>
                 </CardHeader>
-                <CardContent className="h-[220px] pt-2">
-                  {revenueLoading ? <Skeleton className="h-full w-full rounded-xl" /> : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={revenueData?.data ?? []} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
-                        <defs>
-                          <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#6366f1" stopOpacity={0.25} />
-                            <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                        <XAxis dataKey="label" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} />
-                        <YAxis fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} />
-                        <Tooltip content={<CustomTooltip />} />
-                        <Area type="monotone" dataKey="value" name={`الإيرادات (${currencySymbol})`} stroke="#6366f1" strokeWidth={2.5} fill="url(#revGrad)" dot={false} activeDot={{ r: 5 }} />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Sessions breakdown + stats */}
-              <div className="space-y-4">
-                {/* Session type breakdown */}
-                <Card className="border-border/50 shadow-sm">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-bold">نوع الجلسات</CardTitle>
-                    <CardDescription className="text-xs">أونلاين مقابل حضوري</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex items-center gap-4 pt-1">
-                    {perfLoading ? <Skeleton className="h-28 w-full" /> : (
-                      <>
-                        <div className="w-28 h-28 shrink-0">
-                          <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                              <Pie data={sessionBreakdownData} cx="50%" cy="50%" innerRadius={28} outerRadius={50} dataKey="value" stroke="none">
-                                {sessionBreakdownData.map((entry, idx) => (
-                                  <Cell key={idx} fill={entry.color} />
-                                ))}
-                              </Pie>
-                              <Tooltip content={<CustomTooltip />} />
-                            </PieChart>
-                          </ResponsiveContainer>
-                        </div>
-                        <div className="flex-1 space-y-2.5">
-                          {sessionBreakdownData.map(s => (
-                            <div key={s.name}>
-                              <div className="flex justify-between items-center mb-1">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: s.color }} />
-                                  <span className="text-xs font-medium">{s.name}</span>
-                                </div>
-                                <span className="text-xs font-bold">{s.value.toLocaleString("ar-SA")}</span>
-                              </div>
-                              <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
-                                <div
-                                  className="h-full rounded-full"
-                                  style={{
-                                    background: s.color,
-                                    width: `${(s.value / ((perfData?.totalOnlineSessions ?? 0) + (perfData?.totalInPersonSessions ?? 1))) * 100}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* Performance quick stats */}
-                <div className="grid grid-cols-3 gap-3">
-                  <Card className="border-border/50 shadow-sm text-center p-3">
-                    <div className={`text-xl font-bold ${(perfData?.completionRate ?? 0) >= 70 ? "text-emerald-600" : "text-amber-500"}`}>
-                      {perfLoading ? "—" : `${perfData?.completionRate ?? 0}%`}
-                    </div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">معدل الإكمال</div>
-                  </Card>
-                  <Card className="border-border/50 shadow-sm text-center p-3">
-                    <div className={`text-xl font-bold ${(perfData?.cancellationRate ?? 0) <= 10 ? "text-emerald-600" : "text-red-500"}`}>
-                      {perfLoading ? "—" : `${perfData?.cancellationRate ?? 0}%`}
-                    </div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">معدل الإلغاء</div>
-                  </Card>
-                  <Card className="border-border/50 shadow-sm text-center p-3">
-                    <div className="text-xl font-bold text-amber-500 flex items-center justify-center gap-0.5">
-                      <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                      {perfLoading ? "—" : (perfData?.averageRating ?? 0).toFixed(1)}
-                    </div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">متوسط التقييم</div>
-                  </Card>
-                </div>
-              </div>
-            </div>
-
-            {/* Top tutors quick view */}
-            <Card className="border-border/50 shadow-sm">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-bold">أفضل المدرسين أداءً</CardTitle>
-                <CardDescription className="text-xs">مرتبون حسب الإيرادات</CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                {tutorLoading ? (
-                  <div className="space-y-2">{[1,2,3].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
-                ) : (
-                  <div className="space-y-2">
-                    {tutorData.slice(0, 5).map((t, idx) => (
-                      <div key={t.id} className="flex items-center gap-3 py-2 border-b border-border/30 last:border-0">
-                        <div className={`w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0 ${
-                          idx === 0 ? "bg-amber-100 text-amber-700" :
-                          idx === 1 ? "bg-slate-100 text-slate-600" :
-                          idx === 2 ? "bg-orange-100 text-orange-600" :
-                          "bg-muted text-muted-foreground"
-                        }`}>
-                          {idx + 1}
-                        </div>
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm shrink-0">
-                          {t.name.charAt(0)}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-semibold truncate">{t.name}</div>
-                          <div className="text-[10px] text-muted-foreground">{t.subject}</div>
-                        </div>
-                        <div className="text-left shrink-0">
-                          <div className="text-sm font-bold">{t.revenue.toLocaleString("ar-SA")} {currencySymbol}</div>
-                          <div className="text-[10px] text-muted-foreground text-left">{t.totalBookings} حجز</div>
-                        </div>
-                        <RatingStars rating={t.rating} />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* ────── REVENUE TAB ────── */}
-          <TabsContent value="revenue" className="mt-5 space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard title="إجمالي الإيرادات" value={`${(revenueData?.totalRevenue ?? 0).toLocaleString("ar-SA")} ${currencySymbol}`} sub="منذ التأسيس" icon={DollarSign} color="green" loading={revenueLoading} />
-              <StatCard title="إيرادات هذا الشهر" value={`${(stats?.monthlyRevenue ?? 0).toLocaleString("ar-SA")} ${currencySymbol}`} sub="الشهر الحالي" icon={TrendingUp} color="primary" loading={statsLoading} />
-              <StatCard
-                title="نسبة النمو"
-                value={`${revenueData?.growthRate ?? 0}%`}
-                sub="مقارنة بالفترة السابقة"
-                icon={revenueData?.growthRate != null && revenueData.growthRate >= 0 ? TrendingUp : TrendingDown}
-                color={revenueData?.growthRate != null && revenueData.growthRate >= 0 ? "green" : "red"}
-                trend={revenueData?.growthRate != null ? (revenueData.growthRate >= 0 ? "up" : "down") : "neutral"}
-                trendVal={revenueData?.growthRate != null ? `${Math.abs(revenueData.growthRate)}%` : "0%"}
-                loading={revenueLoading}
-              />
-              <StatCard title="متوسط الحجز" value={stats?.totalBookings ? `${Math.round((revenueData?.totalRevenue ?? 0) / stats.totalBookings)} ${currencySymbol}` : `0 ${currencySymbol}`} sub="متوسط قيمة كل حجز" icon={BarChart2} color="violet" loading={revenueLoading || statsLoading} />
-            </div>
-
-            <Card className="border-border/50 shadow-sm">
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle className="text-sm font-bold">مخطط الإيرادات</CardTitle>
-                    <CardDescription className="text-xs">مبيعات المنصة عبر الزمن</CardDescription>
-                  </div>
-                  <div className="flex gap-1">
-                    {(["daily", "monthly", "yearly"] as const).map(p => (
-                      <button
-                        key={p}
-                        onClick={() => setPeriod(p)}
-                        className={`text-[10px] px-2.5 py-1 rounded-lg font-medium transition-colors ${
-                          period === p ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent"
-                        }`}
-                      >
-                        {p === "daily" ? "يومي" : p === "monthly" ? "شهري" : "سنوي"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="h-[300px] pt-2">
-                {revenueLoading ? <Skeleton className="h-full w-full rounded-xl" /> : (
+                <CardContent className="h-[240px] pt-2">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={revenueData?.data ?? []} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+                    <AreaChart data={memberGrowth.slice(-6)} margin={{ top: 5, right: 10, left: -15, bottom: 0 }}>
                       <defs>
-                        <linearGradient id="revGrad2" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
-                          <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                        <linearGradient id="gTeal" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%"  stopColor={TEAL} stopOpacity={0.3} />
+                          <stop offset="95%" stopColor={TEAL} stopOpacity={0}   />
+                        </linearGradient>
+                        <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%"  stopColor={GOLD} stopOpacity={0.3} />
+                          <stop offset="95%" stopColor={GOLD} stopOpacity={0}   />
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                      <XAxis dataKey="label" fontSize={11} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} />
-                      <YAxis fontSize={11} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} tickFormatter={v => `${v} ${currencySymbol}`} width={70} />
+                      <XAxis dataKey="month" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} />
+                      <YAxis fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} />
                       <Tooltip content={<CustomTooltip />} />
-                      <Area type="monotone" dataKey="value" name={`الإيرادات (${currencySymbol})`} stroke="#6366f1" strokeWidth={2.5} fill="url(#revGrad2)" dot={false} activeDot={{ r: 5, strokeWidth: 0 }} />
+                      <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
+                      <Area type="monotone" dataKey="أطباء"       stroke={TEAL}     strokeWidth={2.5} fill="url(#gTeal)" dot={false} />
+                      <Area type="monotone" dataKey="عيادات"      stroke={GOLD}     strokeWidth={2}   fill="url(#gGold)" dot={false} />
+                      <Area type="monotone" dataKey="مستشفيات"   stroke="#10b981"  strokeWidth={2}   fill="none" dot={false} />
                     </AreaChart>
                   </ResponsiveContainer>
-                )}
-              </CardContent>
-            </Card>
-
-            {revenueData?.data && revenueData.data.length > 0 && (
-              <Card className="border-border/50 shadow-sm">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-bold">تفاصيل الإيرادات</CardTitle>
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b border-border/50">
-                          <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">الفترة</th>
-                          <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">الإيرادات</th>
-                          <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">التغيير</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {revenueData.data.map((row, i) => {
-                          const prev = i > 0 ? revenueData.data[i - 1].value : null;
-                          const change = prev !== null && prev > 0 ? ((row.value - prev) / prev) * 100 : null;
-                          return (
-                            <tr key={i} className="border-b border-border/30 hover:bg-muted/30 transition-colors">
-                              <td className="py-2.5 px-3 font-medium">{row.label}</td>
-                              <td className="py-2.5 px-3 font-bold">{row.value.toLocaleString("ar-SA")} {currencySymbol}</td>
-                              <td className="py-2.5 px-3">
-                                {change !== null ? (
-                                  <span className={`flex items-center gap-0.5 text-xs font-semibold ${
-                                    change >= 0 ? "text-emerald-600" : "text-red-500"
-                                  }`}>
-                                    {change >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-                                    {Math.abs(change).toFixed(1)}%
-                                  </span>
-                                ) : <span className="text-muted-foreground text-xs">—</span>}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
                 </CardContent>
               </Card>
-            )}
-          </TabsContent>
 
-          {/* ────── TUTORS TAB ────── */}
-          <TabsContent value="tutors" className="mt-5 space-y-5">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <StatCard title="إجمالي المدرسين" value={stats?.totalTutors ?? "—"} sub={`${stats?.pendingTutors ?? 0} بانتظار الموافقة`} icon={GraduationCap} color="primary" loading={statsLoading} />
-              <StatCard title="أعلى إيرادات فردية" value={tutorData.length ? `${Math.max(...tutorData.map(t => t.revenue)).toLocaleString("ar-SA")} ${currencySymbol}` : "—"} sub="أفضل مدرس" icon={Award} color="amber" loading={tutorLoading} />
-              <StatCard title="متوسط التقييم" value={tutorData.length ? `${(tutorData.reduce((s, t) => s + t.rating, 0) / tutorData.length).toFixed(2)} ⭐` : "—"} sub="عبر جميع المدرسين" icon={Star} color="violet" loading={tutorLoading} />
-            </div>
-
-            <div className="grid gap-5 lg:grid-cols-2">
+              {/* Member type pie */}
               <Card className="border-border/50 shadow-sm">
                 <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <CardTitle className="text-sm font-bold">أداء المدرسين</CardTitle>
-                      <CardDescription className="text-xs">مقارنة إيرادات أفضل 8 مدرسين</CardDescription>
-                    </div>
-                    <div className="flex gap-1">
-                      {[
-                        { v: "revenue", l: "إيرادات" },
-                        { v: "bookings", l: "حجوزات" },
-                        { v: "rating", l: "تقييم" },
-                      ].map(s => (
-                        <button
-                          key={s.v}
-                          onClick={() => setTutorSort(s.v as typeof tutorSort)}
-                          className={`text-[10px] px-2 py-1 rounded-lg font-medium transition-colors ${
-                            tutorSort === s.v ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent"
-                          }`}
-                        >
-                          {s.l}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <CardTitle className="text-sm font-bold">توزيع الأعضاء حسب الفئة</CardTitle>
+                  <CardDescription className="text-xs">إجمالي {totalMembers.toLocaleString("ar-SA")} عضو</CardDescription>
                 </CardHeader>
-                <CardContent className="h-[280px] pt-2">
-                  {tutorLoading ? <Skeleton className="h-full w-full rounded-xl" /> : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={tutorData.slice(0, 8)} margin={{ top: 5, right: 10, left: -10, bottom: 40 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                        <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} angle={-30} textAnchor="end" tick={{ fill: "hsl(var(--muted-foreground))" }} />
-                        <YAxis fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} />
-                        <Tooltip content={<CustomTooltip />} />
-                        <Bar
-                          dataKey={tutorSort === "rating" ? "rating" : tutorSort === "bookings" ? "totalBookings" : "revenue"}
-                          name={tutorSort === "revenue" ? `الإيرادات (${currencySymbol})` : tutorSort === "bookings" ? "الحجوزات" : "التقييم"}
-                          radius={[6, 6, 0, 0]}
-                        >
-                          {tutorData.slice(0, 8).map((_, i) => (
-                            <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Rating Distribution */}
-              <Card className="border-border/50 shadow-sm">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-bold">توزيع تقييمات المدرسين</CardTitle>
-                  <CardDescription className="text-xs">مقارنة تقييمات أفضل 8 مدرسين</CardDescription>
-                </CardHeader>
-                <CardContent className="h-[280px] pt-2">
-                  {tutorLoading ? <Skeleton className="h-full w-full rounded-xl" /> : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <RadialBarChart cx="50%" cy="50%" innerRadius="20%" outerRadius="90%" data={tutorData.slice(0, 5).map((t, i) => ({ ...t, fill: COLORS[i] }))}>
-                        <RadialBar dataKey="rating" background={{ fill: "hsl(var(--muted))" }} cornerRadius={4} label={{ position: "insideStart", fill: "#fff", fontSize: 10 }} />
-                        <Legend iconSize={8} formatter={(val, entry: any) => <span className="text-xs">{entry?.payload?.name}</span>} />
-                        <Tooltip content={<CustomTooltip />} />
-                      </RadialBarChart>
-                    </ResponsiveContainer>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Tutors Table */}
-            <Card className="border-border/50 shadow-sm">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-bold">قائمة المدرسين التفصيلية</CardTitle>
-                <CardDescription className="text-xs">{tutorData.length} مدرس</CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0 overflow-x-auto">
-                {tutorLoading ? (
-                  <div className="space-y-2">{[1,2,3,4,5].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
-                ) : (
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-border/50">
-                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground w-8">#</th>
-                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">المدرس</th>
-                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">المادة</th>
-                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">الحجوزات</th>
-                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">الإيرادات</th>
-                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">التقييم</th>
-                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">الإكمال</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {tutorData.map((t, i) => (
-                        <tr key={t.id} className="border-b border-border/30 hover:bg-muted/30 transition-colors">
-                          <td className="py-2.5 px-3 text-muted-foreground text-xs">{i + 1}</td>
-                          <td className="py-2.5 px-3">
-                            <div className="flex items-center gap-2">
-                              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs shrink-0">
-                                {t.name.charAt(0)}
-                              </div>
-                              <span className="font-medium text-xs">{t.name}</span>
-                            </div>
-                          </td>
-                          <td className="py-2.5 px-3"><Badge variant="secondary" className="text-[10px] font-medium">{t.subject}</Badge></td>
-                          <td className="py-2.5 px-3 font-semibold text-xs">{t.totalBookings}</td>
-                          <td className="py-2.5 px-3 font-bold text-xs text-emerald-600">{t.revenue.toLocaleString("ar-SA")} {currencySymbol}</td>
-                          <td className="py-2.5 px-3"><RatingStars rating={t.rating} /></td>
-                          <td className="py-2.5 px-3">
+                <CardContent className="pt-1">
+                  <div className="flex items-center gap-4">
+                    <div className="w-40 h-40 shrink-0">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie data={memberTypeData} cx="50%" cy="50%" innerRadius={36} outerRadius={60} dataKey="value" stroke="none">
+                            {memberTypeData.map((e, i) => <Cell key={i} fill={e.color} />)}
+                          </Pie>
+                          <Tooltip content={<CustomTooltip />} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <div className="flex-1 space-y-2.5">
+                      {memberTypeData.map(m => (
+                        <div key={m.name}>
+                          <div className="flex justify-between items-center mb-1">
                             <div className="flex items-center gap-1.5">
-                              <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden min-w-[40px]">
-                                <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${t.completionRate}%` }} />
-                              </div>
-                              <span className="text-[10px] text-muted-foreground">{Math.round(t.completionRate)}%</span>
+                              <span className="w-2.5 h-2.5 rounded-full" style={{ background: m.color }} />
+                              <span className="text-xs font-medium">{m.name}</span>
                             </div>
-                          </td>
-                        </tr>
+                            <span className="text-xs font-bold">{m.value.toLocaleString("ar-SA")}</span>
+                          </div>
+                          <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+                            <div className="h-full rounded-full" style={{ background: m.color, width: `${(m.value / totalMembers) * 100}%` }} />
+                          </div>
+                        </div>
                       ))}
-                    </tbody>
-                  </table>
-                )}
-              </CardContent>
-            </Card>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* CME & revenue quick */}
+            <div className="grid gap-5 lg:grid-cols-3">
+              <Card className="border-border/50 shadow-sm text-center p-4">
+                <div className="text-3xl font-bold" style={{ color: TEAL }}>87%</div>
+                <div className="text-xs text-muted-foreground mt-1">معدل تجديد الاشتراكات</div>
+              </Card>
+              <Card className="border-border/50 shadow-sm text-center p-4">
+                <div className="text-3xl font-bold text-emerald-600">178</div>
+                <div className="text-xs text-muted-foreground mt-1">شهادات CME أُصدرت هذا الشهر</div>
+              </Card>
+              <Card className="border-border/50 shadow-sm text-center p-4">
+                <div className="text-3xl font-bold" style={{ color: GOLD }}>4.7</div>
+                <div className="text-xs text-muted-foreground mt-1">متوسط تقييم الدورات ⭐</div>
+              </Card>
+            </div>
           </TabsContent>
 
-          {/* ────── STUDENTS TAB ────── */}
-          <TabsContent value="students" className="mt-5 space-y-5">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <StatCard title="إجمالي الطلاب" value={stats?.totalStudents ?? "—"} sub="مسجلون في المنصة" icon={Users} color="primary" loading={statsLoading} />
-              <StatCard title="أعلى إنفاق فردي" value={studentData.length ? `${Math.max(...studentData.map(s => s.totalSpent)).toLocaleString("ar-SA")} ${currencySymbol}` : "—"} sub="أكثر طالب إنفاقاً" icon={DollarSign} color="green" loading={studentLoading} />
-              <StatCard title="متوسط الإنفاق" value={studentData.length ? `${Math.round(studentData.reduce((s, x) => s + x.totalSpent, 0) / studentData.length).toLocaleString("ar-SA")} ${currencySymbol}` : "—"} sub="لكل طالب" icon={BarChart2} color="violet" loading={studentLoading} />
+          {/* ══════════════ MEMBERS ══════════════ */}
+          <TabsContent value="members" className="mt-5 space-y-5">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {memberTypeData.map(m => (
+                <Card key={m.name} className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
+                  <CardContent className="pt-5 pb-4 px-4">
+                    <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-3"
+                      style={{ background: `${m.color}18`, color: m.color }}>
+                      <m.icon className="w-4.5 h-4.5" />
+                    </div>
+                    <div className="text-xl font-bold">{m.value.toLocaleString("ar-SA")}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">{m.name}</div>
+                    <div className="text-[10px] mt-1.5 font-medium" style={{ color: m.color }}>
+                      {((m.value / totalMembers) * 100).toFixed(1)}% من الإجمالي
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
             </div>
 
             <Card className="border-border/50 shadow-sm">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-bold">أكثر الطلاب إنفاقاً</CardTitle>
-                <CardDescription className="text-xs">أفضل 10 طلاب</CardDescription>
+                <CardTitle className="text-sm font-bold">تطور عدد الأعضاء عبر الزمن</CardTitle>
+                <CardDescription className="text-xs">يوليو 2024 — يونيو 2025</CardDescription>
               </CardHeader>
-              <CardContent className="h-[280px] pt-2">
-                {studentLoading ? <Skeleton className="h-full w-full rounded-xl" /> : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={studentData.slice(0, 10)} layout="vertical" margin={{ top: 5, right: 20, left: 80, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
-                      <XAxis type="number" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} tickFormatter={v => `${v} ${currencySymbol}`} />
-                      <YAxis dataKey="name" type="category" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} width={75} />
-                      <Tooltip content={<CustomTooltip />} />
-                      <Bar dataKey="totalSpent" name={`الإنفاق (${currencySymbol})`} radius={[0, 6, 6, 0]}>
-                        {studentData.slice(0, 10).map((_, i) => (
-                          <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                )}
+              <CardContent className="h-[300px] pt-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={memberGrowth} margin={{ top: 5, right: 10, left: -15, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis dataKey="month" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} />
+                    <YAxis fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
+                    <Bar dataKey="أطباء"      fill={TEAL}     radius={[3,3,0,0]} />
+                    <Bar dataKey="عيادات"     fill={GOLD}     radius={[3,3,0,0]} />
+                    <Bar dataKey="مستشفيات"  fill="#10b981"  radius={[3,3,0,0]} />
+                    <Bar dataKey="شركات"     fill="#8b5cf6"  radius={[3,3,0,0]} />
+                  </BarChart>
+                </ResponsiveContainer>
               </CardContent>
             </Card>
 
+            {/* Specialty breakdown */}
             <Card className="border-border/50 shadow-sm">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-bold">قائمة الطلاب التفصيلية</CardTitle>
-                <CardDescription className="text-xs">{studentData.length} طالب مرتب حسب الإنفاق</CardDescription>
+                <CardTitle className="text-sm font-bold">توزيع الأطباء حسب التخصص</CardTitle>
               </CardHeader>
-              <CardContent className="pt-0 overflow-x-auto">
-                {studentLoading ? (
-                  <div className="space-y-2">{[1,2,3,4].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
-                ) : (
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-border/50">
-                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">#</th>
-                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">الطالب</th>
-                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">الحجوزات</th>
-                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">إجمالي الإنفاق</th>
-                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">متوسط/شهر</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {studentData.map((s, i) => (
-                        <tr key={s.id} className="border-b border-border/30 hover:bg-muted/30 transition-colors">
-                          <td className="py-2.5 px-3 text-muted-foreground text-xs">{i + 1}</td>
-                          <td className="py-2.5 px-3">
-                            <div className="flex items-center gap-2">
-                              <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0">
-                                {s.name.charAt(0)}
-                              </div>
-                              <span className="font-medium text-xs">{s.name}</span>
-                            </div>
-                          </td>
-                          <td className="py-2.5 px-3 font-semibold text-xs">{s.totalBookings}</td>
-                          <td className="py-2.5 px-3 font-bold text-xs text-emerald-600">{s.totalSpent.toLocaleString("ar-SA")} {currencySymbol}</td>
-                          <td className="py-2.5 px-3 text-xs text-muted-foreground">{s.averageSessionsPerMonth} جلسة/شهر</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
+              <CardContent className="pt-0">
+                <div className="space-y-3">
+                  {[
+                    { name: "الجراحة العامة",       count: 68,  pct: 18 },
+                    { name: "أمراض القلب والأوعية", count: 52,  pct: 14 },
+                    { name: "طب الأطفال",           count: 47,  pct: 13 },
+                    { name: "التوليد والنساء",      count: 44,  pct: 12 },
+                    { name: "طب الطوارئ",           count: 39,  pct: 10 },
+                    { name: "الأشعة التشخيصية",     count: 35,  pct: 9  },
+                    { name: "تخصصات أخرى",          count: 89,  pct: 24 },
+                  ].map(sp => (
+                    <div key={sp.name} className="flex items-center gap-3">
+                      <div className="w-28 text-xs text-muted-foreground shrink-0 text-right">{sp.name}</div>
+                      <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                        <div className="h-full rounded-full transition-all" style={{ width: `${sp.pct}%`, background: TEAL }} />
+                      </div>
+                      <div className="w-14 text-left text-xs font-semibold shrink-0">{sp.count} عضو</div>
+                      <Badge variant="outline" className="text-[10px] shrink-0">{sp.pct}%</Badge>
+                    </div>
+                  ))}
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
 
-          {/* ────── SUBJECTS TAB ────── */}
-          <TabsContent value="subjects" className="mt-5 space-y-5">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <StatCard title="إجمالي المواد" value={subjectData.length} sub="مادة دراسية" icon={Layers} color="primary" loading={subjectLoading} />
-              <StatCard title="أكثر مادة طلباً" value={subjectData[0]?.subject ?? "—"} sub={subjectData[0] ? `${subjectData[0].totalBookings} حجز` : "لا بيانات"} icon={Award} color="amber" loading={subjectLoading} />
-              <StatCard title="متوسط الطلب" value={subjectData.length ? `${Math.round(subjectData.reduce((s, x) => s + x.totalBookings, 0) / subjectData.length)}` : "—"} sub="حجز لكل مادة" icon={BarChart2} color="violet" loading={subjectLoading} />
+          {/* ══════════════ SUBSCRIPTIONS ══════════════ */}
+          <TabsContent value="subscriptions" className="mt-5 space-y-5">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard title="اشتراكات نشطة"     value={(totalMembers - 12).toLocaleString("ar-SA")} sub="من إجمالي الأعضاء"    icon={ShieldCheck}   color="teal"   trend="up" trendVal="+6.1%" />
+              <StatCard title="تحت المراجعة"       value="12"                                           sub="تنتظر اعتماد الإيصال" icon={AlertTriangle}  color="gold"   />
+              <StatCard title="معدل التجديد"       value="89.4%"                                        sub="متوسط جميع الباقات"   icon={TrendingUp}    color="green"  trend="up" trendVal="+2.1%" />
+              <StatCard title="متوسط قيمة الاشتراك" value="1,840 ر.س"                                  sub="لكل عضو / سنة"       icon={DollarSign}    color="violet" />
             </div>
 
+            {/* Package distribution */}
             <div className="grid gap-5 lg:grid-cols-2">
               <Card className="border-border/50 shadow-sm">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-bold">توزيع الحجوزات حسب المادة</CardTitle>
+                  <CardTitle className="text-sm font-bold">توزيع الاشتراكات حسب الباقة</CardTitle>
                 </CardHeader>
-                <CardContent className="h-[280px] pt-2">
-                  {subjectLoading ? <Skeleton className="h-full w-full rounded-xl" /> : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie data={subjectData} cx="50%" cy="45%" outerRadius={90} dataKey="totalBookings" nameKey="subject" label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={{ stroke: "hsl(var(--muted-foreground))", strokeWidth: 1 }} fontSize={10} stroke="none">
-                          {subjectData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                        </Pie>
-                        <Tooltip content={<CustomTooltip />} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  )}
+                <CardContent className="pt-1">
+                  <div className="flex items-center gap-4">
+                    <div className="w-44 h-44 shrink-0">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={[
+                              { name: "طبيب",            value: 374 },
+                              { name: "عيادة",           value: 115 },
+                              { name: "مستشفى صغير",   value: 18  },
+                              { name: "مستشفى كبير",   value: 9   },
+                            ]}
+                            cx="50%" cy="50%" outerRadius={68} dataKey="value" stroke="none"
+                          >
+                            {COLORS.map((c, i) => <Cell key={i} fill={c} />)}
+                          </Pie>
+                          <Tooltip content={<CustomTooltip />} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <div className="flex-1 space-y-3">
+                      {[
+                        { name: "باقة طبيب",           count: 374, price: "300",  color: TEAL   },
+                        { name: "باقة عيادة",          count: 115, price: "1,200", color: GOLD   },
+                        { name: "باقة مستشفى صغير",  count: 18,  price: "5,000", color: "#10b981"},
+                        { name: "باقة مستشفى كبير",  count: 9,   price: "12,000",color: "#8b5cf6"},
+                      ].map(p => (
+                        <div key={p.name} className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: p.color }} />
+                            <span className="text-xs font-medium">{p.name}</span>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className="text-[10px] text-muted-foreground">{p.price} ر.س/سنة</span>
+                            <Badge variant="secondary" className="text-[10px]">{p.count}</Badge>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
 
+              {/* Renewal rates */}
               <Card className="border-border/50 shadow-sm">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-bold">إيرادات المواد</CardTitle>
-                  <CardDescription className="text-xs">مقارنة إيرادات كل مادة</CardDescription>
+                  <CardTitle className="text-sm font-bold">معدلات تجديد الاشتراك</CardTitle>
+                  <CardDescription className="text-xs">حسب الباقة — آخر 12 شهراً</CardDescription>
                 </CardHeader>
-                <CardContent className="h-[280px] pt-2">
-                  {subjectLoading ? <Skeleton className="h-full w-full rounded-xl" /> : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={subjectData} layout="vertical" margin={{ top: 5, right: 20, left: 60, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
-                        <XAxis type="number" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} />
-                        <YAxis dataKey="subject" type="category" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} width={55} />
-                        <Tooltip content={<CustomTooltip />} />
-                        <Bar dataKey="totalRevenue" name={`الإيرادات (${currencySymbol})`} radius={[0, 6, 6, 0]}>
-                          {subjectData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  )}
+                <CardContent className="pt-2 space-y-4">
+                  {renewalRate.map(r => (
+                    <div key={r.name}>
+                      <div className="flex justify-between items-center mb-1.5">
+                        <span className="text-xs font-medium">{r.name}</span>
+                        <span className="text-sm font-bold" style={{ color: r.color }}>{r.rate}%</span>
+                      </div>
+                      <div className="w-full h-2.5 bg-muted rounded-full overflow-hidden">
+                        <div className="h-full rounded-full transition-all" style={{ width: `${r.rate}%`, background: r.color }} />
+                      </div>
+                    </div>
+                  ))}
                 </CardContent>
               </Card>
             </div>
 
-            {/* Subject cards */}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {subjectLoading
-                ? [1,2,3,4,5,6].map(i => <Skeleton key={i} className="h-28 rounded-xl" />)
-                : subjectData.map((s, i) => (
-                  <Card key={s.subject} className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between mb-3">
-                        <div>
-                          <div className="font-bold text-sm">{s.subject}</div>
-                          <div className="text-xs text-muted-foreground mt-0.5">{s.totalTutors} مدرس</div>
-                        </div>
-                        <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: `${COLORS[i % COLORS.length]}20`, color: COLORS[i % COLORS.length] }}>
-                          <BookOpen className="w-4 h-4" />
-                        </div>
-                      </div>
-                      <div className="space-y-1.5">
-                        <div className="flex justify-between text-xs">
-                          <span className="text-muted-foreground">الطلب</span>
-                          <span className="font-semibold">{s.demandPercentage.toFixed(1)}%</span>
-                        </div>
-                        <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
-                          <div className="h-full rounded-full transition-all duration-500" style={{ width: `${s.demandPercentage}%`, background: COLORS[i % COLORS.length] }} />
-                        </div>
-                        <div className="flex justify-between text-xs pt-0.5">
-                          <span className="text-muted-foreground">{s.totalBookings} حجز</span>
-                          <span className="font-bold text-emerald-600">{s.totalRevenue.toLocaleString("ar-SA")} {currencySymbol}</span>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-            </div>
+            {/* Revenue per package */}
+            <Card className="border-border/50 shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-bold">إيرادات الاشتراكات حسب الباقة</CardTitle>
+                <CardDescription className="text-xs">يناير — يونيو 2025 (ر.س)</CardDescription>
+              </CardHeader>
+              <CardContent className="h-[260px] pt-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={packageRevenue} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis dataKey="month" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} />
+                    <YAxis fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} tickFormatter={v => `${(v/1000).toFixed(0)}k`} />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
+                    <Bar dataKey="طبيب"             fill={TEAL}     radius={[3,3,0,0]} />
+                    <Bar dataKey="عيادة"            fill={GOLD}     radius={[3,3,0,0]} />
+                    <Bar dataKey="مستشفى صغير"    fill="#10b981"  radius={[3,3,0,0]} />
+                    <Bar dataKey="مستشفى كبير"    fill="#8b5cf6"  radius={[3,3,0,0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
           </TabsContent>
 
-          {/* ────── PERFORMANCE TAB ────── */}
-          <TabsContent value="performance" className="mt-5 space-y-5">
+          {/* ══════════════ ACADEMY / CME ══════════════ */}
+          <TabsContent value="academy" className="mt-5 space-y-5">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard title="معدل الإكمال" value={`${perfData?.completionRate ?? 0}%`} sub="الجلسات المكتملة" icon={CheckCircle} color="green" loading={perfLoading} trend={((perfData?.completionRate ?? 0) >= 70) ? "up" : "down"} trendVal={`${perfData?.completionRate ?? 0}%`} />
-              <StatCard title="معدل الإلغاء" value={`${perfData?.cancellationRate ?? 0}%`} sub="الجلسات الملغاة" icon={XCircle} color="red" loading={perfLoading} trend={((perfData?.cancellationRate ?? 0) <= 10) ? "up" : "down"} trendVal={`${perfData?.cancellationRate ?? 0}%`} />
-              <StatCard title="متوسط سعر الجلسة" value={`${(perfData?.averageSessionPrice ?? 0).toFixed(0)} ${currencySymbol}`} sub="متوسط تكلفة كل حجز" icon={DollarSign} color="primary" loading={perfLoading} />
-              <StatCard title="متوسط التقييم" value={`${(perfData?.averageRating ?? 0).toFixed(1)} / 5`} sub="تقييم المنصة العام" icon={Star} color="amber" loading={perfLoading} />
+              <StatCard title="دورات مكتملة"       value={totalCme}    sub="هذا الشهر"                    icon={CheckCircle}   color="green"  trend="up"  trendVal="+9.2%"  />
+              <StatCard title="قيد التقدم"          value="77"          sub="مسجلون حالياً"                icon={Activity}      color="teal"   />
+              <StatCard title="شهادات أُصدرت"       value="1,248"       sub="منذ إطلاق الأكاديمية"        icon={Award}         color="gold"   trend="up"  trendVal="+14.3%" />
+              <StatCard title="متوسط إتمام الدورة" value="73%"         sub="معدل الإكمال"                icon={Target}        color="violet" />
             </div>
 
-            <div className="grid gap-5 lg:grid-cols-3">
-              {/* Big completion circle */}
-              <Card className="border-border/50 shadow-sm text-center">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-bold">معدل إكمال الجلسات</CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col items-center gap-3 pb-5">
-                  {perfLoading ? <Skeleton className="w-32 h-32 rounded-full" /> : (
-                    <>
-                      <div className="relative w-32 h-32">
-                        <svg className="w-32 h-32 -rotate-90" viewBox="0 0 100 100">
-                          <circle cx="50" cy="50" r="40" fill="none" stroke="hsl(var(--muted))" strokeWidth="10" />
-                          <circle
-                            cx="50" cy="50" r="40" fill="none"
-                            stroke="#10b981" strokeWidth="10"
-                            strokeDasharray={`${2 * Math.PI * 40 * (perfData?.completionRate ?? 0) / 100} ${2 * Math.PI * 40}`}
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <span className="text-2xl font-bold text-emerald-600">{perfData?.completionRate ?? 0}%</span>
-                        </div>
-                      </div>
-                      <p className="text-xs text-muted-foreground">من إجمالي الحجوزات</p>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
+            {/* CME chart */}
+            <Card className="border-border/50 shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-bold">نشاط الأكاديمية الشهري</CardTitle>
+                <CardDescription className="text-xs">يوليو 2024 — يونيو 2025</CardDescription>
+              </CardHeader>
+              <CardContent className="h-[260px] pt-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={cmeMonthly} margin={{ top: 5, right: 10, left: -15, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis dataKey="month" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} />
+                    <YAxis fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
+                    <Line type="monotone" dataKey="مسجلون"       stroke={TEAL}    strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
+                    <Line type="monotone" dataKey="مكتملة"      stroke="#10b981" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
+                    <Line type="monotone" dataKey="قيد_التقدم" stroke={GOLD}    strokeWidth={2}   dot={false} activeDot={{ r: 4 }} strokeDasharray="5 5" />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
 
-              {/* Big cancellation circle */}
-              <Card className="border-border/50 shadow-sm text-center">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-bold">معدل الإلغاء</CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col items-center gap-3 pb-5">
-                  {perfLoading ? <Skeleton className="w-32 h-32 rounded-full" /> : (
-                    <>
-                      <div className="relative w-32 h-32">
-                        <svg className="w-32 h-32 -rotate-90" viewBox="0 0 100 100">
-                          <circle cx="50" cy="50" r="40" fill="none" stroke="hsl(var(--muted))" strokeWidth="10" />
-                          <circle
-                            cx="50" cy="50" r="40" fill="none"
-                            stroke="#ef4444" strokeWidth="10"
-                            strokeDasharray={`${2 * Math.PI * 40 * (perfData?.cancellationRate ?? 0) / 100} ${2 * Math.PI * 40}`}
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <span className="text-2xl font-bold text-red-500">{perfData?.cancellationRate ?? 0}%</span>
-                        </div>
-                      </div>
-                      <p className="text-xs text-muted-foreground">من إجمالي الحجوزات</p>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Online vs in-person donut */}
-              <Card className="border-border/50 shadow-sm">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-bold">نوع الجلسات</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {perfLoading ? <Skeleton className="h-40 w-full rounded-xl" /> : (
-                    <>
-                      <div className="h-36">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <PieChart>
-                            <Pie data={sessionBreakdownData} cx="50%" cy="50%" innerRadius={38} outerRadius={60} dataKey="value" stroke="none">
-                              {sessionBreakdownData.map((entry, idx) => (
-                                <Cell key={idx} fill={entry.color} />
-                              ))}
-                            </Pie>
-                            <Tooltip content={<CustomTooltip />} />
-                          </PieChart>
-                        </ResponsiveContainer>
-                      </div>
-                      <div className="space-y-2 mt-2">
-                        {sessionBreakdownData.map(s => (
-                          <div key={s.name} className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <span className="w-2.5 h-2.5 rounded-full" style={{ background: s.color }} />
-                              <span className="text-xs">{s.name}</span>
-                            </div>
-                            <span className="text-xs font-bold">{s.value}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Performance summary table */}
+            {/* Top courses */}
             <Card className="border-border/50 shadow-sm">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-bold">ملخص مؤشرات الأداء</CardTitle>
-                <CardDescription className="text-xs">نظرة شاملة على أداء المنصة</CardDescription>
+                <CardTitle className="text-sm font-bold">أكثر الدورات إقبالاً</CardTitle>
+                <CardDescription className="text-xs">مرتبة حسب عدد المسجلين</CardDescription>
               </CardHeader>
               <CardContent className="pt-0">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {[
-                    { label: "معدل إكمال الجلسات", value: `${perfData?.completionRate ?? 0}%`, icon: CheckCircle, color: "text-emerald-600", bg: "bg-emerald-50" },
-                    { label: "معدل الإلغاء", value: `${perfData?.cancellationRate ?? 0}%`, icon: XCircle, color: "text-red-500", bg: "bg-red-50" },
-                    { label: "متوسط سعر الجلسة", value: `${(perfData?.averageSessionPrice ?? 0).toFixed(0)} ${currencySymbol}`, icon: DollarSign, color: "text-primary", bg: "bg-primary/10" },
-                    { label: "متوسط التقييم العام", value: `${(perfData?.averageRating ?? 0).toFixed(1)} ⭐`, icon: Star, color: "text-amber-500", bg: "bg-amber-50" },
-                    { label: "الجلسات الأونلاين", value: (perfData?.totalOnlineSessions ?? 0).toString(), icon: Monitor, color: "text-violet-600", bg: "bg-violet-50" },
-                    { label: "الجلسات الحضورية", value: (perfData?.totalInPersonSessions ?? 0).toString(), icon: MapPin, color: "text-blue-600", bg: "bg-blue-50" },
-                  ].map((item) => (
-                    <div key={item.label} className="flex items-center gap-3 p-3 bg-muted/30 rounded-xl border border-border/30">
-                      <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${item.bg} ${item.color} shrink-0`}>
-                        <item.icon className="w-4 h-4" />
-                      </div>
+                <div className="space-y-2">
+                  {topCourses.map((c, idx) => (
+                    <div key={c.name} className="flex items-center gap-3 py-2.5 border-b border-border/30 last:border-0">
+                      <div className={`w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0 ${
+                        idx === 0 ? "bg-amber-100 text-amber-700" :
+                        idx === 1 ? "bg-slate-100 text-slate-600" :
+                        idx === 2 ? "bg-orange-100 text-orange-600" : "bg-muted text-muted-foreground"
+                      }`}>{idx + 1}</div>
+                      <BookOpen className="w-4 h-4 shrink-0" style={{ color: TEAL }} />
                       <div className="flex-1 min-w-0">
-                        <div className="text-xs text-muted-foreground">{item.label}</div>
-                        <div className={`text-base font-bold ${item.color}`}>{perfLoading ? "..." : item.value}</div>
+                        <div className="text-sm font-semibold truncate">{c.name}</div>
+                        <div className="text-[10px] text-muted-foreground">{c.enrolled} مسجّل · {c.completed} أكملوا</div>
+                      </div>
+                      <div className="text-left shrink-0">
+                        <div className="text-sm font-bold" style={{ color: GOLD }}>⭐ {c.rating}</div>
+                        <div className="text-[10px] text-muted-foreground">
+                          {Math.round((c.completed / c.enrolled) * 100)}% إكمال
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -955,6 +581,87 @@ export default function Reports() {
               </CardContent>
             </Card>
           </TabsContent>
+
+          {/* ══════════════ FINANCIAL ══════════════ */}
+          <TabsContent value="financial" className="mt-5 space-y-5">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard title="إيرادات السنة"      value={`${(totalRevenue/1000).toFixed(0)}k ر.س`}  sub="يوليو 2024 – يونيو 2025" icon={DollarSign}  color="teal"   trend="up" trendVal="+22%" />
+              <StatCard title="إيرادات هذا الشهر"  value="495,000 ر.س"                                sub="يونيو 2025"               icon={TrendingUp}  color="gold"   trend="up" trendVal="+8.3%" />
+              <StatCard title="أعلى شهر"            value="495,000 ر.س"                                sub="يونيو 2025"               icon={Award}       color="green"  />
+              <StatCard title="متوسط شهري"          value={`${Math.round(totalRevenue / 12 / 1000)}k ر.س`} sub="خلال 12 شهراً"       icon={BarChart2}   color="violet" />
+            </div>
+
+            <Card className="border-border/50 shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-bold">الإيرادات الشهرية</CardTitle>
+                <CardDescription className="text-xs">يوليو 2024 — يونيو 2025 (ر.س)</CardDescription>
+              </CardHeader>
+              <CardContent className="h-[280px] pt-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={revenueMonthly} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="gRev" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%"  stopColor={TEAL} stopOpacity={0.3} />
+                        <stop offset="95%" stopColor={TEAL} stopOpacity={0}   />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis dataKey="month" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} />
+                    <YAxis fontSize={11} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))" }} tickFormatter={v => `${(v/1000).toFixed(0)}k`} width={50} />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Area type="monotone" dataKey="إيرادات" name="الإيرادات (ر.س)" stroke={TEAL} strokeWidth={2.5} fill="url(#gRev)" dot={false} activeDot={{ r: 5, strokeWidth: 0 }} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Revenue table */}
+            <Card className="border-border/50 shadow-sm">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-bold">تفاصيل الإيرادات الشهرية</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border/50">
+                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">الشهر</th>
+                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">الإيرادات</th>
+                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">التغيير</th>
+                        <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground">الحالة</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {revenueMonthly.map((row, i) => {
+                        const prev = i > 0 ? revenueMonthly[i - 1].إيرادات : null;
+                        const change = prev ? ((row.إيرادات - prev) / prev) * 100 : null;
+                        return (
+                          <tr key={i} className="border-b border-border/30 hover:bg-muted/30 transition-colors">
+                            <td className="py-2.5 px-3 font-medium">{row.month}</td>
+                            <td className="py-2.5 px-3 font-bold">{row.إيرادات.toLocaleString("ar-SA")} ر.س</td>
+                            <td className="py-2.5 px-3">
+                              {change !== null ? (
+                                <span className={`flex items-center gap-0.5 text-xs font-semibold w-fit ${change >= 0 ? "text-emerald-600" : "text-red-500"}`}>
+                                  {change >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                                  {Math.abs(change).toFixed(1)}%
+                                </span>
+                              ) : <span className="text-muted-foreground text-xs">—</span>}
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <Badge variant={change !== null && change >= 0 ? "default" : "destructive"} className="text-[10px]">
+                                {change !== null && change >= 0 ? "نمو" : "انخفاض"}
+                              </Badge>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
         </Tabs>
       </div>
     </AdminLayout>

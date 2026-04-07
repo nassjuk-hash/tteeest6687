@@ -349,15 +349,7 @@ export function Navbar() {
             {/* ── Logo ── */}
             <Link href="/">
               <div className="flex items-center cursor-pointer group shrink-0" data-testid="nav-logo">
-                <div className="flex items-center gap-2">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}>
-                    <HeartPulse className="w-6 h-6 text-white" />
-                  </div>
-                  <div className="flex flex-col leading-none">
-                    <span className="text-lg font-black tracking-tight" style={{ color: "#0B2447" }}>WACML</span>
-                    <span className="text-[10px] font-medium text-slate-500">West Asia Medical Liability</span>
-                  </div>
-                </div>
+                <img src={`${import.meta.env.BASE_URL}wacml-logo.jpg`} alt="WACML" className="h-14 w-auto object-contain" />
               </div>
             </Link>
 

@@ -77,15 +77,8 @@ export default function LoginPage() {
 
         {/* Logo */}
         <div className="relative">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center font-black text-white text-lg"
-              style={{ background: `linear-gradient(135deg, ${TEAL}, ${NAVY})`, border: `2px solid ${TEAL}50` }}>
-              W
-            </div>
-            <div>
-              <div className="font-black text-xl tracking-tight">WACML</div>
-              <div className="text-[10px] text-white/50 leading-none">West Asia Center for Medical Liability</div>
-            </div>
+          <div className="inline-flex bg-white rounded-2xl p-3">
+            <img src="/wacml-logo.jpg" alt="WACML" className="h-16 w-auto object-contain" />
           </div>
         </div>
 
@@ -126,12 +119,8 @@ export default function LoginPage() {
       {/* ── Right panel: Login form ── */}
       <div className="flex-1 flex flex-col items-center justify-center bg-white p-6 py-12">
         {/* Mobile logo */}
-        <div className="lg:hidden flex items-center gap-2 mb-8">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center font-black text-white"
-            style={{ background: `linear-gradient(135deg, ${TEAL}, ${NAVY})` }}>
-            W
-          </div>
-          <span className="font-black text-lg" style={{ color: NAVY }}>WACML</span>
+        <div className="lg:hidden mb-8">
+          <img src="/wacml-logo.jpg" alt="WACML" className="h-14 w-auto object-contain mx-auto" />
         </div>
 
         <div className="w-full max-w-md">

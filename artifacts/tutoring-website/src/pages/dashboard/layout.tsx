@@ -70,7 +70,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="flex flex-col h-full" style={{ background: "linear-gradient(180deg, #0B2447 0%, #0d2d56 40%, #122d5e 70%, #19A7CE 100%)" }}>
       {/* Logo + close */}
       <div className="px-5 pt-6 pb-4 flex items-center justify-between">
-        <img src={`${import.meta.env.BASE_URL}logo.png`} alt="WACML" className="h-8 w-auto brightness-0 invert" />
+        <div className="bg-white rounded-xl p-1.5 inline-flex">
+          <img src={`${import.meta.env.BASE_URL}wacml-logo.jpg`} alt="WACML" className="h-9 w-auto object-contain" />
+        </div>
         {onClose && (
           <button onClick={onClose} className="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-colors">
             <X className="w-4 h-4" />
@@ -182,7 +184,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* Mobile Header */}
       <header className="md:hidden fixed top-0 right-0 left-0 h-14 z-40 flex items-center justify-between px-4 shadow-lg" style={{ background: "linear-gradient(90deg, #0B2447, #19A7CE)" }}>
-        <img src={`${import.meta.env.BASE_URL}logo.png`} alt="WACML" className="h-7 w-auto brightness-0 invert" />
+        <div className="bg-white rounded-lg px-2 py-1 inline-flex">
+          <img src={`${import.meta.env.BASE_URL}wacml-logo.jpg`} alt="WACML" className="h-7 w-auto object-contain" />
+        </div>
         <button
           onClick={() => setSidebarOpen(true)}
           className="p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition-colors"

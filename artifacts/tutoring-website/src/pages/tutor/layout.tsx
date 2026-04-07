@@ -234,11 +234,9 @@ export default function TutorDashboardLayout({ children }: { children: React.Rea
         <div className="p-5 border-b border-slate-800">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2.5">
-              <img
-                src={`${import.meta.env.BASE_URL}logo.png`}
-                alt="WACML"
-                className="h-8 w-auto object-contain brightness-0 invert"
-              />
+              <div className="bg-white rounded-xl p-1.5 inline-flex">
+                <img src={`${import.meta.env.BASE_URL}wacml-logo.jpg`} alt="WACML" className="h-9 w-auto object-contain" />
+              </div>
             </div>
             <button className="lg:hidden text-slate-400 hover:text-white" onClick={() => setSidebarOpen(false)}>
               <X className="w-5 h-5" />
@@ -320,11 +318,9 @@ export default function TutorDashboardLayout({ children }: { children: React.Rea
             <Menu className="w-6 h-6" />
           </button>
           <div className="flex items-center">
-            <img
-              src={`${import.meta.env.BASE_URL}logo.png`}
-              alt="ثقة للتعليم"
-              className="h-7 w-auto object-contain brightness-0 invert"
-            />
+            <div className="bg-white rounded-lg px-2 py-1 inline-flex">
+              <img src={`${import.meta.env.BASE_URL}wacml-logo.jpg`} alt="WACML" className="h-7 w-auto object-contain" />
+            </div>
           </div>
         </header>
 

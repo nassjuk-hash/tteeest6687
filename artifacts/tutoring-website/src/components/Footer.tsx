@@ -107,13 +107,9 @@ export function Footer() {
           {/* Col 1 — Brand (4 cols) */}
           <div className="md:col-span-4">
             {/* Logo */}
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: "linear-gradient(135deg, #19A7CE, #0B2447)" }}>
-                <HeartPulse className="w-7 h-7 text-white" />
-              </div>
-              <div>
-                <div className="text-xl font-black text-white tracking-tight">WACML</div>
-                <div className="text-[11px] text-white/50">West Asia Medical Liability</div>
+            <div className="mb-5">
+              <div className="inline-flex bg-white rounded-2xl p-2">
+                <img src={`${import.meta.env.BASE_URL}wacml-logo.jpg`} alt="WACML" className="h-16 w-auto object-contain" />
               </div>
             </div>
 

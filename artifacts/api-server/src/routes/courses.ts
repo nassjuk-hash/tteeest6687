@@ -435,6 +435,37 @@ router.delete("/member-memberships/:id", async (req, res): Promise<void> => {
   res.sendStatus(204);
 });
 
+router.patch("/member-memberships/:id", async (req, res): Promise<void> => {
+  const { studentPackagesTable } = await import("@workspace/db");
+  const id = parseInt(req.params.id, 10);
+  const Body = z.object({
+    expiresAt:         z.string().nullable().optional(),
+    remainingSessions: z.number().int().min(0).optional(),
+    totalSessions:     z.number().int().min(0).optional(),
+    isActive:          z.boolean().optional(),
+    adminNotes:        z.string().nullable().optional(),
+  });
+  const parsed = Body.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+
+  const { expiresAt, remainingSessions, totalSessions, isActive, adminNotes } = parsed.data;
+  const updates: Record<string, unknown> = {};
+  if (expiresAt !== undefined)         updates.expiresAt         = expiresAt ? new Date(expiresAt) : null;
+  if (remainingSessions !== undefined) updates.remainingSessions = remainingSessions;
+  if (totalSessions !== undefined)     updates.totalSessions     = totalSessions;
+  if (isActive !== undefined)          updates.isActive          = isActive;
+  if (adminNotes !== undefined)        updates.adminNotes        = adminNotes;
+
+  if (Object.keys(updates).length === 0) { res.status(400).json({ error: "No fields to update" }); return; }
+
+  const [sp] = await db.update(studentPackagesTable)
+    .set(updates as any)
+    .where(eq(studentPackagesTable.id, id))
+    .returning();
+  if (!sp) { res.status(404).json({ error: "Membership not found" }); return; }
+  res.json({ success: true });
+});
+
 /* ─────────────────────────────────────────────
    COURSE CHAPTERS
 ───────────────────────────────────────────── */

@@ -17,7 +17,8 @@ import {
 import {
   Plus, Trash2, Package, Loader2, Search, Shield, Calendar,
   CheckCircle, Clock, XCircle, Eye, RefreshCw, FileCheck,
-  User, Mail, ExternalLink, Receipt,
+  User, Mail, ExternalLink, Receipt, Pencil, PowerOff, Power,
+  StickyNote,
 } from "lucide-react";
 
 interface Membership {
@@ -162,6 +163,20 @@ export default function MembershipsPage() {
   const [actionDialog, setActionDialog] = useState<{ id: number; type: "activate" | "reject" } | null>(null);
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
 
+  /* ── edit membership dialog ────────────────────────────────── */
+  const [editDialog, setEditDialog] = useState<{
+    id: number;
+    packageName: string;
+    studentName: string | null;
+    expiresAt: string;
+    remainingSessions: number;
+    totalSessions: number;
+    isActive: boolean;
+    adminNotes: string;
+  } | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
+  const [togglingId, setTogglingId] = useState<number | null>(null);
+
   /* ── fetch active memberships ──────────────────────────────── */
   const fetchAll = async () => {
     setLoading(true);
@@ -235,6 +250,60 @@ export default function MembershipsPage() {
     toast({ title: "تم إلغاء العضوية" });
     setDeleteId(null);
     refresh();
+  };
+
+  /* ── edit membership ───────────────────────────────────────── */
+  const openEdit = (m: Membership) => {
+    setEditDialog({
+      id: m.id,
+      packageName: m.packageName,
+      studentName: m.studentName,
+      expiresAt: m.expiresAt ? m.expiresAt.slice(0, 10) : "",
+      remainingSessions: m.remainingSessions,
+      totalSessions: m.totalSessions,
+      isActive: m.isActive,
+      adminNotes: "",
+    });
+  };
+
+  const handleEditSave = async () => {
+    if (!editDialog) return;
+    setEditSaving(true);
+    try {
+      const r = await fetch(`${BASE}/member-memberships/${editDialog.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          expiresAt: editDialog.expiresAt || null,
+          remainingSessions: editDialog.remainingSessions,
+          totalSessions: editDialog.totalSessions,
+          adminNotes: editDialog.adminNotes || null,
+        }),
+      });
+      if (!r.ok) throw new Error((await r.json()).error ?? "خطأ");
+      toast({ title: "تم تحديث العضوية بنجاح" });
+      setEditDialog(null);
+      refresh();
+    } catch (err: any) {
+      toast({ title: err.message ?? "حدث خطأ", variant: "destructive" });
+    } finally { setEditSaving(false); }
+  };
+
+  /* ── toggle active/inactive ────────────────────────────────── */
+  const handleToggleActive = async (m: Membership) => {
+    setTogglingId(m.id);
+    try {
+      const r = await fetch(`${BASE}/member-memberships/${m.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: !m.isActive }),
+      });
+      if (!r.ok) throw new Error((await r.json()).error ?? "خطأ");
+      toast({ title: m.isActive ? "تم إيقاف العضوية" : "تم إعادة تفعيل العضوية" });
+      refresh();
+    } catch (err: any) {
+      toast({ title: err.message ?? "حدث خطأ", variant: "destructive" });
+    } finally { setTogglingId(null); }
   };
 
   /* ── activate / reject pending membership ──────────────────── */
@@ -436,9 +505,38 @@ export default function MembershipsPage() {
                             )}
                           </td>
                           <td className="px-4 py-3">
-                            <button onClick={() => setDeleteId(m.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-400 hover:text-red-500">
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            <div className="flex items-center gap-1">
+                              {/* Edit */}
+                              <button
+                                title="تعديل"
+                                onClick={() => openEdit(m)}
+                                className="p-1.5 rounded-lg hover:bg-[#19A7CE]/10 text-slate-400 hover:text-[#19A7CE] transition-colors">
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                              {/* Toggle active */}
+                              <button
+                                title={m.isActive ? "إيقاف العضوية" : "إعادة تفعيل العضوية"}
+                                onClick={() => handleToggleActive(m)}
+                                disabled={togglingId === m.id}
+                                className={`p-1.5 rounded-lg transition-colors ${m.isActive
+                                  ? "hover:bg-amber-50 text-amber-400 hover:text-amber-600"
+                                  : "hover:bg-emerald-50 text-slate-300 hover:text-emerald-600"}`}>
+                                {togglingId === m.id ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : m.isActive ? (
+                                  <PowerOff className="w-4 h-4" />
+                                ) : (
+                                  <Power className="w-4 h-4" />
+                                )}
+                              </button>
+                              {/* Delete */}
+                              <button
+                                title="حذف العضوية"
+                                onClick={() => setDeleteId(m.id)}
+                                className="p-1.5 rounded-lg hover:bg-red-50 text-red-400 hover:text-red-500 transition-colors">
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -679,6 +777,83 @@ export default function MembershipsPage() {
                 style={actionDialog?.type === "activate" ? { background: "linear-gradient(135deg,#059669,#10b981)" } : {}}>
                 {actionDialog?.type === "activate" ? "تفعيل العضوية" : "رفض الطلب"}
               </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* ── Edit Membership Dialog ────────────────────────── */}
+        <Dialog open={!!editDialog} onOpenChange={() => setEditDialog(null)}>
+          <DialogContent dir="rtl" className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-[#0B2447]">
+                <Pencil className="w-4 h-4 text-[#19A7CE]" />
+                تعديل العضوية
+              </DialogTitle>
+            </DialogHeader>
+            {editDialog && (
+              <div className="space-y-4 pt-2">
+                <div className="bg-slate-50 rounded-xl p-3 text-sm text-slate-600 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-[#19A7CE]" />
+                  <span className="font-semibold text-[#0B2447]">{editDialog.packageName}</span>
+                  <span className="text-slate-400">—</span>
+                  <span>{editDialog.studentName ?? "—"}</span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-xs font-semibold text-slate-600 mb-1 block">الجلسات المتبقية</Label>
+                    <Input
+                      type="number" min={0}
+                      value={editDialog.remainingSessions}
+                      onChange={e => setEditDialog(d => d ? { ...d, remainingSessions: parseInt(e.target.value) || 0 } : d)}
+                      className="text-center"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs font-semibold text-slate-600 mb-1 block">إجمالي الجلسات</Label>
+                    <Input
+                      type="number" min={0}
+                      value={editDialog.totalSessions}
+                      onChange={e => setEditDialog(d => d ? { ...d, totalSessions: parseInt(e.target.value) || 0 } : d)}
+                      className="text-center"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-xs font-semibold text-slate-600 mb-1 block">تاريخ انتهاء العضوية</Label>
+                  <Input
+                    type="date"
+                    value={editDialog.expiresAt}
+                    onChange={e => setEditDialog(d => d ? { ...d, expiresAt: e.target.value } : d)}
+                  />
+                </div>
+
+                <div>
+                  <Label className="text-xs font-semibold text-slate-600 mb-1 flex items-center gap-1">
+                    <StickyNote className="w-3.5 h-3.5" /> ملاحظات إدارية
+                  </Label>
+                  <Textarea
+                    placeholder="ملاحظات داخلية (اختيارية)…"
+                    value={editDialog.adminNotes}
+                    onChange={e => setEditDialog(d => d ? { ...d, adminNotes: e.target.value } : d)}
+                    className="resize-none h-20 text-sm"
+                  />
+                </div>
+              </div>
+            )}
+            <DialogFooter className="gap-2">
+              <button onClick={() => setEditDialog(null)} className="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100 transition-colors">
+                إلغاء
+              </button>
+              <button
+                onClick={handleEditSave}
+                disabled={editSaving}
+                className="px-5 py-2 rounded-xl text-sm font-bold text-white transition-colors disabled:opacity-60 flex items-center gap-2"
+                style={{ background: "linear-gradient(135deg,#0B2447,#19A7CE)" }}>
+                {editSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                حفظ التعديلات
+              </button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

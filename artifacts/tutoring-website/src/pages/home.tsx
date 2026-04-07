@@ -575,54 +575,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════════════════════════════════
-          MEDICAL SPECIALTIES
-      ═══════════════════════════════════════════════════════════════════ */}
-      <section id="specialties" className="py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-end justify-between mb-12">
-            <div>
-              <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold mb-3"
-                style={{ background: "rgba(25,167,206,0.08)", color: "#0B2447", border: "1px solid rgba(25,167,206,0.15)" }}>
-                <Microscope className="w-3.5 h-3.5" />
-                التخصصات المتاحة
-              </span>
-              <h2 className="text-3xl md:text-4xl font-black" style={{ color: "#0B2447" }}>
-                التخصصات الطبية
-              </h2>
-              <p className="text-slate-500 mt-2">اختر تخصصك وابدأ رحلتك مع خبراء معتمدين</p>
-            </div>
-            <button
-              onClick={() => setLocation("/subjects")}
-              className="hidden sm:flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm border-2 transition-all hover:opacity-80"
-              style={{ borderColor: "#0B2447", color: "#0B2447" }}
-            >
-              عرض الكل
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {SPECIALTIES.map((sp) => (
-              <button
-                key={sp.name}
-                onClick={() => { setActiveSpecialty(sp.name); setLocation("/subjects"); }}
-                className={`group flex flex-col items-center gap-3 p-5 rounded-2xl border-2 transition-all duration-200 text-center hover:shadow-md ${
-                  activeSpecialty === sp.name ? "border-transparent" : "border-slate-100 hover:border-transparent"
-                }`}
-                style={activeSpecialty === sp.name ? { background: "#0B2447", borderColor: "transparent" } : {}}
-              >
-                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${sp.color} flex items-center justify-center text-xl transition-transform group-hover:scale-110`}>
-                  {sp.icon}
-                </div>
-                <span className={`font-semibold text-sm leading-snug transition-colors ${activeSpecialty === sp.name ? "text-white" : "text-slate-700 group-hover:text-slate-900"}`}>
-                  {sp.name}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
           HOW IT WORKS

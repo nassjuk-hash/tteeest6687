@@ -33,6 +33,7 @@ const NAV_LINKS = [
   { label: "التخصصات الطبية", href: "/subjects" },
   { label: "الكورسات", href: "/courses" },
   { label: "العضويات", href: "/packages" },
+  { label: "شركات التأمين", href: "/insurance" },
   { label: "البرامج والخدمات", href: "/trial-booking" },
   { label: "تواصل بنا", href: "/contact" },
 ];

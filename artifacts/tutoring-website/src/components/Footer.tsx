@@ -15,9 +15,9 @@ export function Footer() {
     { label: "ورش إدارة المخاطر", href: "/trial-booking" },
     { label: "ندوات المسؤولية الطبية", href: "/trial-booking" },
     { label: "الوحدات التعليمية الإلكترونية", href: "/subjects" },
-    { label: "مبادرات التعلم التعاوني", href: "/tutors" },
-    { label: "مكتبة الأبحاث", href: "/" },
-    { label: "تقييم المخاطر بالذكاء الاصطناعي", href: "/" },
+    { label: "إدارة المطالبات الذكية", href: "/insurance" },
+    { label: "شركات التأمين الطبي", href: "/insurance" },
+    { label: "مكتبة الأبحاث", href: "/library" },
   ];
 
   const socialLinks = [

@@ -7,7 +7,7 @@ import {
   Crown, CheckCircle, Lock, Eye, EyeOff, ArrowRight, ArrowLeft,
   Shield, Banknote, Copy, Loader2, Sparkles, User, Mail, Phone,
   CheckCircle2, GraduationCap, Award, Star, Check, AlertCircle,
-  Building, CreditCard, Clock, ChevronRight,
+  Building, CreditCard, Clock, ChevronRight, Upload, FileCheck,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlatformSettings } from "@/contexts/SettingsContext";
@@ -161,6 +161,9 @@ export default function PackageCheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [subscriptionResult, setSubscriptionResult] = useState<any>(null);
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [receiptUploading, setReceiptUploading] = useState(false);
+  const [receiptUploaded, setReceiptUploaded] = useState(false);
 
   /* ── Fetch package ── */
   useEffect(() => {
@@ -584,7 +587,7 @@ export default function PackageCheckoutPage() {
                     <div className="space-y-3">
                       {[
                         { step: "1", text: "قم بتحويل المبلغ للحساب البنكي المذكور أعلاه", done: false },
-                        { step: "2", text: "أرسل إيصال التحويل على support@wacml.com", done: false },
+                        { step: "2", text: "ارفع إيصال التحويل مباشرةً من هنا (الخطوة أدناه)", done: false },
                         { step: "3", text: "سيتم التحقق وتفعيل عضويتك خلال 24 ساعة عمل", done: false },
                         { step: "4", text: "ستصلك رسالة بريد إلكتروني بتأكيد تفعيل العضوية", done: false },
                       ].map(({ step, text }) => (
@@ -596,6 +599,74 @@ export default function PackageCheckoutPage() {
                         </div>
                       ))}
                     </div>
+                  </div>
+
+                  {/* ── Receipt Upload ── */}
+                  <div className="border-2 border-dashed rounded-2xl p-5 text-right transition-all"
+                    style={{ borderColor: receiptUploaded ? "#10b981" : "#19A7CE40", background: receiptUploaded ? "#f0fdf4" : "#f8faff" }}>
+                    {receiptUploaded ? (
+                      <div className="flex items-center gap-3">
+                        <FileCheck className="w-8 h-8 text-emerald-500 flex-shrink-0" />
+                        <div>
+                          <p className="font-black text-emerald-700">تم رفع الإيصال بنجاح ✓</p>
+                          <p className="text-emerald-600 text-xs mt-0.5">سيراجع فريقنا الإيصال ويفعّل عضويتك قريباً</p>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2 mb-3">
+                          <Upload className="w-5 h-5 text-[#19A7CE]" />
+                          <p className="font-black text-[#0B2447] text-sm">ارفع إيصال التحويل البنكي</p>
+                        </div>
+                        <p className="text-slate-400 text-xs mb-4">صورة أو PDF بحجم أقصى 5MB — JPG, PNG, PDF</p>
+
+                        <label className="cursor-pointer block">
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,application/pdf"
+                            className="hidden"
+                            onChange={e => setReceiptFile(e.target.files?.[0] ?? null)}
+                          />
+                          <div className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all w-fit
+                            ${receiptFile ? "border-[#19A7CE] bg-[#19A7CE]/5 text-[#0B2447]" : "border-slate-200 text-slate-500 hover:border-[#19A7CE]/50 hover:text-[#0B2447]"}`}>
+                            <Upload className="w-4 h-4" />
+                            {receiptFile ? receiptFile.name : "اختر الملف"}
+                          </div>
+                        </label>
+
+                        {receiptFile && (
+                          <button
+                            onClick={async () => {
+                              if (!subscriptionResult?.subscriptionId || !token) return;
+                              setReceiptUploading(true);
+                              try {
+                                const fd = new FormData();
+                                fd.append("receipt", receiptFile);
+                                const r = await fetch(`/api/auth/student/membership-receipt/${subscriptionResult.subscriptionId}`, {
+                                  method: "POST",
+                                  headers: { Authorization: `Bearer ${token}` },
+                                  body: fd,
+                                });
+                                const d = await r.json();
+                                if (!r.ok) throw new Error(d.error ?? "خطأ في الرفع");
+                                setReceiptUploaded(true);
+                                toast({ title: "تم رفع الإيصال بنجاح" });
+                              } catch (err: any) {
+                                toast({ title: err.message, variant: "destructive" });
+                              } finally {
+                                setReceiptUploading(false);
+                              }
+                            }}
+                            disabled={receiptUploading}
+                            className="mt-3 flex items-center gap-2 px-5 py-2.5 rounded-xl font-black text-white text-sm disabled:opacity-60 transition-all"
+                            style={{ background: "linear-gradient(135deg,#0B2447,#19A7CE)" }}
+                          >
+                            {receiptUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                            {receiptUploading ? "جارٍ الرفع..." : "رفع الإيصال"}
+                          </button>
+                        )}
+                      </>
+                    )}
                   </div>
 
                   {/* Bank info reminder */}

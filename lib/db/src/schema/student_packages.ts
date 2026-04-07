@@ -13,6 +13,9 @@ export const studentPackagesTable = pgTable("student_packages", {
   expiresAt: timestamp("expires_at", { withTimezone: true }),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  receiptUrl: text("receipt_url"),
+  receiptStatus: text("receipt_status").notNull().default("none"),
+  adminNotes: text("admin_notes"),
 });
 
 export const insertStudentPackageSchema = createInsertSchema(studentPackagesTable).omit({ id: true, createdAt: true });

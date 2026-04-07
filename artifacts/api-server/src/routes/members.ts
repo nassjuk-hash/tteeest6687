@@ -127,4 +127,55 @@ router.delete("/members/admins/:id", async (req, res): Promise<void> => {
   res.json({ success: true });
 });
 
+// ─── Pending Memberships (receipt-based activation) ──────────────────────────
+
+router.get("/members/pending-memberships", async (_req, res): Promise<void> => {
+  try {
+    const { rows } = await (db as any).$client.query(`
+      SELECT sp.id, sp.student_id, sp.package_id, sp.package_name,
+             sp.purchased_at, sp.expires_at, sp.is_active,
+             sp.receipt_url, sp.receipt_status, sp.admin_notes,
+             sp.remaining_sessions, sp.total_sessions,
+             s.name AS student_name, s.email AS student_email, s.phone AS student_phone,
+             p.price, p.permissions, p.allowed_course_ids
+      FROM student_packages sp
+      LEFT JOIN students s ON s.id = sp.student_id
+      LEFT JOIN packages p ON p.id = sp.package_id
+      WHERE sp.is_active = false
+      ORDER BY sp.purchased_at DESC
+    `);
+    res.json(rows);
+  } catch (e: any) { res.status(500).json({ error: e.message }); }
+});
+
+router.patch("/members/memberships/:id/activate", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id);
+  const { admin_notes } = req.body;
+  try {
+    const { rows } = await (db as any).$client.query(
+      `UPDATE student_packages
+       SET is_active = true, receipt_status = 'approved', admin_notes = $1
+       WHERE id = $2 RETURNING *`,
+      [admin_notes ?? null, id]
+    );
+    if (!rows[0]) { res.status(404).json({ error: "Not found" }); return; }
+    res.json(rows[0]);
+  } catch (e: any) { res.status(500).json({ error: e.message }); }
+});
+
+router.patch("/members/memberships/:id/reject", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id);
+  const { admin_notes } = req.body;
+  try {
+    const { rows } = await (db as any).$client.query(
+      `UPDATE student_packages
+       SET receipt_status = 'rejected', admin_notes = $1
+       WHERE id = $2 RETURNING *`,
+      [admin_notes ?? null, id]
+    );
+    if (!rows[0]) { res.status(404).json({ error: "Not found" }); return; }
+    res.json(rows[0]);
+  } catch (e: any) { res.status(500).json({ error: e.message }); }
+});
+
 export default router;

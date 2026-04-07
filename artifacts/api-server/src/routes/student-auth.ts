@@ -591,6 +591,33 @@ router.post(
   }
 );
 
+/* ── Upload Membership Receipt ── */
+
+router.post(
+  "/auth/student/membership-receipt/:membershipId",
+  requireStudent,
+  wamidUpload.single("receipt"),
+  async (req, res): Promise<void> => {
+    const student = (req as any).student as typeof studentsTable.$inferSelect;
+    const membershipId = parseInt(req.params.membershipId);
+    if (isNaN(membershipId)) { res.status(400).json({ error: "معرف غير صحيح" }); return; }
+    if (!req.file) { res.status(400).json({ error: "يرجى رفع الإيصال" }); return; }
+
+    const { studentPackagesTable } = await import("@workspace/db");
+
+    const [membership] = await db.select().from(studentPackagesTable)
+      .where(and(eq(studentPackagesTable.id, membershipId), eq(studentPackagesTable.studentId, student.id)));
+    if (!membership) { res.status(404).json({ error: "الاشتراك غير موجود" }); return; }
+
+    const receiptUrl = `/api/uploads/${req.file.filename}`;
+    await db.update(studentPackagesTable)
+      .set({ receiptUrl, receiptStatus: "pending_review" } as any)
+      .where(eq(studentPackagesTable.id, membershipId));
+
+    res.json({ receiptUrl, message: "تم رفع الإيصال بنجاح، سيتم مراجعته قريباً" });
+  }
+);
+
 /* ── Student Support Tickets ── */
 
 router.get("/auth/student/support-tickets", requireStudent, async (req, res): Promise<void> => {

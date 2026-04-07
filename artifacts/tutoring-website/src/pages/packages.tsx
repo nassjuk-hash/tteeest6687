@@ -50,6 +50,7 @@ const INDIVIDUAL_PLANS: Plan[] = [
       { text: "تقرير مخاطر مؤسسي", included: false },
     ],
     cta: "ابدأ الآن",
+    ctaLink: "/packages/17/checkout",
     accent: "#19A7CE",
   },
   {
@@ -72,6 +73,7 @@ const INDIVIDUAL_PLANS: Plan[] = [
       { text: "تقرير مخاطر مؤسسي سنوي", included: false },
     ],
     cta: "اشترك الآن",
+    ctaLink: "/packages/18/checkout",
     accent: "#0B2447",
   },
 ];
@@ -95,6 +97,7 @@ const HOSPITAL_PLANS: Plan[] = [
       { text: "تسعير مخصص حسب الأسرة", included: false },
     ],
     cta: "تواصل معنا",
+    ctaLink: "/packages/19/checkout",
     accent: "#19A7CE",
   },
   {
@@ -118,6 +121,7 @@ const HOSPITAL_PLANS: Plan[] = [
       { text: "تكامل مع أنظمة المستشفى (HIS)", included: true },
     ],
     cta: "احجز استشارة",
+    ctaLink: "/packages/20/checkout",
     accent: "#0B2447",
   },
 ];

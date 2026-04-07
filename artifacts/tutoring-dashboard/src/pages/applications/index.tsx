@@ -1,4 +1,5 @@
 import { AdminLayout } from "@/components/layout/AdminLayout";
+import { MaintenanceScreen } from "@/components/MaintenanceScreen";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -142,6 +143,13 @@ export default function Applications() {
     rejected: apps.filter(a => a.status === "rejected").length,
   };
 
+  return (
+    <AdminLayout>
+      <MaintenanceScreen title="طلبات التقديم تحت الصيانة" description="هذا القسم غير متاح حالياً. نعمل على تحديثه وسيعود قريباً." />
+    </AdminLayout>
+  );
+
+  // eslint-disable-next-line no-unreachable
   return (
     <AdminLayout>
       <div className="min-h-screen" dir="rtl">

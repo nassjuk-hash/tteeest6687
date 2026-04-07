@@ -32,15 +32,3 @@ channel = "stable-25_05"
 
 [userenv.shared]
 JWT_SECRET = "2bbf07b286b0673f806a48f2061d6a02a215254d977936cf04d3c42cb585b3e1b79e33151c4099d601fc6c40d006cb711ba5ee5424804030f28ebc92fc07e282"
-
-[[ports]]
-localPort = 8081
-externalPort = 8081
-
-[[ports]]
-localPort = 18221
-externalPort = 80
-
-[[ports]]
-localPort = 24309
-externalPort = 3000

@@ -29,12 +29,9 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 const NAV_LINKS = [
   { label: "الرئيسية", href: "/" },
-  { label: "الخبراء الطبيون", href: "/tutors" },
-  { label: "التخصصات الطبية", href: "/subjects" },
   { label: "الكورسات", href: "/courses" },
   { label: "العضويات", href: "/packages" },
   { label: "شركات التأمين", href: "/insurance" },
-  { label: "البرامج والخدمات", href: "/trial-booking" },
   { label: "تواصل بنا", href: "/contact" },
 ];
 
@@ -380,8 +377,6 @@ export function Navbar() {
                   </span>
                 </Link>
               ))}
-              <div className="w-px h-5 bg-slate-200 mx-1" />
-              <ExpertPortalDropdown />
             </nav>
 
             {/* ── Desktop Actions ── */}
@@ -484,56 +479,6 @@ export function Navbar() {
                 </span>
               </Link>
             ))}
-
-            {/* Expert Portal – mobile */}
-            <div className="pt-3 border-t border-slate-100 mt-2">
-              {isTutorAuth && tutor ? (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-3 px-4 py-3 bg-cyan-50 rounded-xl border border-cyan-100">
-                    <Avatar className="w-9 h-9">
-                      <AvatarImage src={tutor.avatarUrl ?? ""} />
-                      <AvatarFallback className="text-white font-bold text-sm" style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}>
-                        {tutor.name.charAt(0)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-slate-900 truncate">{tutor.name}</p>
-                      <p className="text-xs font-medium" style={{ color: "#19A7CE" }}>خبير طبي مسجّل</p>
-                    </div>
-                  </div>
-                  <Link href="/tutor/dashboard">
-                    <button
-                      onClick={() => setIsOpen(false)}
-                      className="w-full py-3 rounded-xl text-white text-sm font-bold transition-all hover:opacity-90 active:scale-[.98]"
-                      style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}
-                    >
-                      لوحة التحكم
-                    </button>
-                  </Link>
-                  <button
-                    onClick={() => { tutorLogout(); setIsOpen(false); }}
-                    className="w-full py-3 rounded-xl bg-red-50 text-red-600 text-sm font-semibold border border-red-100 hover:bg-red-100 transition-all"
-                  >
-                    تسجيل الخروج
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <p className="text-xs font-semibold text-slate-500 px-1">بوابة الخبراء الطبيون</p>
-                  <Link href="/become-tutor">
-                    <button
-                      onClick={() => setIsOpen(false)}
-                      className="w-full py-3 rounded-xl text-white text-sm font-bold transition-all hover:opacity-90 active:scale-[.98] flex items-center justify-center gap-2"
-                      style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}
-                    >
-                      <Stethoscope className="w-4 h-4" />
-                      انضم كخبير طبي
-                    </button>
-                  </Link>
-                  <ExpertMobileLoginForm onSuccess={() => setIsOpen(false)} />
-                </div>
-              )}
-            </div>
 
             {/* Member auth */}
             <div className="pt-3 border-t border-slate-100 mt-2">

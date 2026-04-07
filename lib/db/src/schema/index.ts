@@ -16,3 +16,4 @@ export * from "./tutor_applications";
 export * from "./testimonials";
 export * from "./support_tickets";
 export * from "./courses";
+export * from "./research_library";

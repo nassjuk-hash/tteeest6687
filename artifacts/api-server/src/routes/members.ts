@@ -196,4 +196,135 @@ router.patch("/members/memberships/:id/reject", async (req, res): Promise<void> 
   } catch (e: any) { res.status(500).json({ error: e.message }); }
 });
 
+// ─── Medical Entity Members ───────────────────────────────────────────────────
+
+router.get("/members/entities", async (req, res): Promise<void> => {
+  try {
+    const memberType = req.query.member_type as string | undefined;
+    const packageId = req.query.package_id as string | undefined;
+    const search = req.query.search as string | undefined;
+
+    let query = `
+      SELECT m.id, m.name, m.email, m.phone, m.member_type, m.package_id,
+             m.status, m.created_at,
+             p.name AS package_name
+      FROM members m
+      LEFT JOIN packages p ON p.id = m.package_id
+      WHERE 1=1
+    `;
+    const params: (string | number)[] = [];
+    let paramIdx = 1;
+
+    if (memberType) {
+      query += ` AND m.member_type = $${paramIdx++}`;
+      params.push(memberType);
+    }
+    if (packageId) {
+      const pkgIdNum = parseInt(packageId, 10);
+      if (!isNaN(pkgIdNum)) {
+        query += ` AND m.package_id = $${paramIdx++}`;
+        params.push(pkgIdNum);
+      }
+    }
+    if (search) {
+      query += ` AND (m.name ILIKE $${paramIdx} OR m.email ILIKE $${paramIdx++})`;
+      params.push(`%${search}%`);
+    }
+
+    query += " ORDER BY m.created_at DESC";
+
+    const { rows } = await (db as any).$client.query(query, params);
+    res.json({ members: rows, total: rows.length });
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.get("/members/entities/counts", async (_req, res): Promise<void> => {
+  try {
+    const { rows } = await (db as any).$client.query(`
+      SELECT member_type, COUNT(*)::int AS count
+      FROM members
+      GROUP BY member_type
+    `);
+    const counts: Record<string, number> = { doctor: 0, clinic: 0, insurance: 0, hospital: 0 };
+    for (const row of rows) {
+      counts[row.member_type] = row.count;
+    }
+    res.json(counts);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.post("/members/entities", async (req, res): Promise<void> => {
+  const schema = z.object({
+    name: z.string().min(2),
+    email: z.string().email(),
+    phone: z.string().optional(),
+    member_type: z.enum(["doctor", "clinic", "insurance", "hospital"]),
+    package_id: z.number().int().nullable().optional(),
+    status: z.enum(["active", "suspended"]).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.flatten() }); return; }
+  const { name, email, phone, member_type, package_id, status } = parsed.data;
+  try {
+    const { rows: [member] } = await (db as any).$client.query(
+      `INSERT INTO members (name, email, phone, member_type, package_id, status)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [name, email, phone ?? null, member_type, package_id ?? null, status ?? "active"]
+    );
+    res.json(member);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.patch("/members/entities/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+  const schema = z.object({
+    name: z.string().min(2).optional(),
+    email: z.string().email().optional(),
+    phone: z.string().optional(),
+    package_id: z.number().int().nullable().optional(),
+    status: z.enum(["active", "suspended"]).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.flatten() }); return; }
+  const updates: string[] = [];
+  const params: (string | number | null)[] = [];
+  let paramIdx = 1;
+  const { name, email, phone, package_id, status } = parsed.data;
+  if (name !== undefined) { updates.push(`name = $${paramIdx++}`); params.push(name); }
+  if (email !== undefined) { updates.push(`email = $${paramIdx++}`); params.push(email); }
+  if (phone !== undefined) { updates.push(`phone = $${paramIdx++}`); params.push(phone); }
+  if (package_id !== undefined) { updates.push(`package_id = $${paramIdx++}`); params.push(package_id); }
+  if (status !== undefined) { updates.push(`status = $${paramIdx++}`); params.push(status); }
+  if (!updates.length) { res.status(400).json({ error: "No fields to update" }); return; }
+  params.push(id);
+  try {
+    const { rows: [member] } = await (db as any).$client.query(
+      `UPDATE members SET ${updates.join(", ")} WHERE id = $${paramIdx} RETURNING *`,
+      params
+    );
+    if (!member) { res.status(404).json({ error: "Member not found" }); return; }
+    res.json(member);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.delete("/members/entities/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+  try {
+    await (db as any).$client.query(`DELETE FROM members WHERE id = $1`, [id]);
+    res.json({ success: true });
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 export default router;

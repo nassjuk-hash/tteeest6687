@@ -518,7 +518,7 @@ export default function Withdrawals() {
             </Table>
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* ── Reject Dialog ── */}
       <Dialog open={rejectDialog.open} onOpenChange={(open) => setRejectDialog((prev) => ({ ...prev, open }))}>
@@ -560,7 +560,7 @@ export default function Withdrawals() {
             </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>}
+      </Dialog>
     </AdminLayout>
   );
 }

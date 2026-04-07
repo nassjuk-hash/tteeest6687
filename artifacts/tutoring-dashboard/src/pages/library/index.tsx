@@ -128,7 +128,7 @@ export default function LibraryPage() {
     setForm({
       title: item.title, description: item.description ?? "",
       category: item.category, required_membership: item.required_membership,
-      author: item.author ?? "", tags: item.tags.join(", "), is_active: item.is_active,
+      author: item.author ?? "", tags: (Array.isArray(item.tags) ? item.tags : []).join(", "), is_active: item.is_active,
     });
     setSelectedFile(null);
     setDialogOpen(true);
@@ -511,9 +511,9 @@ function LibraryCard({ item, onEdit, onDelete, onToggle }: {
         )}
 
         {/* Tags */}
-        {item.tags.length > 0 && (
+        {(Array.isArray(item.tags) ? item.tags : []).length > 0 && (
           <div className="flex flex-wrap gap-1">
-            {item.tags.slice(0, 4).map((t, i) => (
+            {(Array.isArray(item.tags) ? item.tags : []).slice(0, 4).map((t, i) => (
               <span key={i} className="text-[10px] px-1.5 py-0.5 rounded bg-[#0B2447]/6 text-[#0B2447] font-medium">{t}</span>
             ))}
           </div>

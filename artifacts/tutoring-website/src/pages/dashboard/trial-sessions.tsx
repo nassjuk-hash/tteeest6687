@@ -125,14 +125,14 @@ function ChatSection({ bookingId, phone, studentName }: { bookingId: number; pho
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       {/* Header */}
-      <div className="bg-gradient-to-l from-blue-600 to-indigo-600 px-5 py-3.5 flex items-center justify-between">
+      <div className="px-5 py-3.5 flex items-center justify-between" style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}>
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
             <MessageCircle className="w-4 h-4 text-white" />
           </div>
           <div>
-            <p className="text-white font-bold text-sm">الدردشة مع فريق ثقة</p>
-            <p className="text-blue-200 text-xs">يردون خلال ساعات العمل</p>
+            <p className="text-white font-bold text-sm">الدردشة مع فريق الدعم</p>
+            <p className="text-white/50 text-xs">يردون خلال ساعات العمل</p>
           </div>
         </div>
         <button onClick={load} className="w-7 h-7 flex items-center justify-center rounded-lg bg-white/20 hover:bg-white/30 transition" title="تحديث">
@@ -150,16 +150,15 @@ function ChatSection({ bookingId, phone, studentName }: { bookingId: number; pho
           </div>
         ) : msgs.map(m => (
           <div key={m.id} className={`flex ${m.sender === "student" ? "justify-start" : "justify-end"}`}>
-            <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${
-              m.sender === "student"
-                ? "bg-white border border-gray-100 text-gray-800 rounded-tr-sm"
-                : "bg-blue-600 text-white rounded-tl-sm"
-            }`}>
-              <p className={`text-[11px] font-bold mb-1 ${m.sender === "student" ? "text-gray-400" : "text-blue-200"}`}>
+            <div
+              className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${m.sender === "student" ? "bg-white border border-gray-100 text-gray-800 rounded-tr-sm" : "text-white rounded-tl-sm"}`}
+              style={m.sender !== "student" ? { background: "linear-gradient(135deg, #0B2447, #19A7CE)" } : {}}
+            >
+              <p className={`text-[11px] font-bold mb-1 ${m.sender === "student" ? "text-gray-400" : "text-white/60"}`}>
                 {m.sender === "student" ? studentName : "فريق ثقة"}
               </p>
               <p className="leading-relaxed">{m.message}</p>
-              <p className={`text-[10px] mt-1 ${m.sender === "student" ? "text-gray-400" : "text-blue-200"}`}>
+              <p className={`text-[10px] mt-1 ${m.sender === "student" ? "text-gray-400" : "text-white/50"}`}>
                 {new Date(m.created_at).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" })}
               </p>
             </div>
@@ -180,7 +179,8 @@ function ChatSection({ bookingId, phone, studentName }: { bookingId: number; pho
         <button
           onClick={send}
           disabled={!text.trim() || sending}
-          className="w-10 h-10 shrink-0 flex items-center justify-center rounded-2xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white transition shadow-sm"
+          className="w-10 h-10 shrink-0 flex items-center justify-center rounded-2xl disabled:opacity-40 text-white transition shadow-sm hover:opacity-90"
+          style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}
         >
           <Send className="w-4 h-4" />
         </button>
@@ -225,37 +225,37 @@ function CountdownBlock({ target, meetingLink }: { target: Date; meetingLink?: s
 
   return (
     <div className="mx-5 mb-4">
-      <div className="bg-gradient-to-l from-indigo-600 to-blue-600 rounded-2xl px-5 py-4 shadow-md shadow-blue-200">
+      <div className="rounded-2xl px-5 py-4 shadow-md shadow-[#0B2447]/20" style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}>
         <div className="flex items-center gap-2 mb-3">
-          <Clock className="w-4 h-4 text-blue-200" />
-          <p className="text-blue-100 text-xs font-medium">يبدأ الدرس بعد</p>
+          <Clock className="w-4 h-4 text-white/60" />
+          <p className="text-white/70 text-xs font-medium">يبدأ الدرس بعد</p>
         </div>
         <div className="flex items-center justify-center gap-2 text-center" dir="ltr">
           {cd.days > 0 && (
             <>
               <div className="flex flex-col items-center">
                 <span className="text-3xl font-extrabold text-white tabular-nums">{p(cd.days)}</span>
-                <span className="text-[10px] text-blue-200 mt-0.5">يوم</span>
+                <span className="text-[10px] text-white/50 mt-0.5">يوم</span>
               </div>
-              <span className="text-2xl text-blue-300 font-bold mb-3">:</span>
+              <span className="text-2xl text-white/40 font-bold mb-3">:</span>
             </>
           )}
           <div className="flex flex-col items-center">
             <span className="text-3xl font-extrabold text-white tabular-nums">{p(cd.hours)}</span>
-            <span className="text-[10px] text-blue-200 mt-0.5">ساعة</span>
+            <span className="text-[10px] text-white/50 mt-0.5">ساعة</span>
           </div>
-          <span className="text-2xl text-blue-300 font-bold mb-3">:</span>
+          <span className="text-2xl text-white/40 font-bold mb-3">:</span>
           <div className="flex flex-col items-center">
             <span className="text-3xl font-extrabold text-white tabular-nums">{p(cd.minutes)}</span>
-            <span className="text-[10px] text-blue-200 mt-0.5">دقيقة</span>
+            <span className="text-[10px] text-white/50 mt-0.5">دقيقة</span>
           </div>
-          <span className="text-2xl text-blue-300 font-bold mb-3">:</span>
+          <span className="text-2xl text-white/40 font-bold mb-3">:</span>
           <div className="flex flex-col items-center">
             <span className="text-3xl font-extrabold text-white tabular-nums">{p(cd.seconds)}</span>
-            <span className="text-[10px] text-blue-200 mt-0.5">ثانية</span>
+            <span className="text-[10px] text-white/50 mt-0.5">ثانية</span>
           </div>
         </div>
-        <p className="text-center text-blue-200 text-xs mt-3">
+        <p className="text-center text-white/50 text-xs mt-3">
           {target.toLocaleString("ar-SA", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
         </p>
       </div>
@@ -320,7 +320,7 @@ function BookingCard({ booking, phone, studentName }: { booking: BookingStatus; 
         {booking.tutor_name && (
           <div className="flex flex-col gap-0.5">
             <span className="text-xs text-gray-400">المدرس المُعيَّن</span>
-            <span className="text-sm font-bold text-blue-700">{booking.tutor_name}</span>
+            <span className="text-sm font-bold text-[#19A7CE]">{booking.tutor_name}</span>
           </div>
         )}
 
@@ -385,7 +385,8 @@ function BookingCard({ booking, phone, studentName }: { booking: BookingStatus; 
                 <a
                   href={booking.meeting_link}
                   target="_blank" rel="noopener noreferrer"
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition shadow-sm shadow-blue-200"
+                  className="flex-1 text-white text-sm font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition shadow-md shadow-[#0B2447]/20 hover:opacity-90"
+                  style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}
                 >
                   <ExternalLink className="w-4 h-4" /> انضم إلى الاجتماع
                 </a>
@@ -413,9 +414,10 @@ function BookingCard({ booking, phone, studentName }: { booking: BookingStatus; 
           onClick={() => setShowChat(!showChat)}
           className={`w-full flex items-center justify-between py-3 px-4 rounded-xl border text-sm font-bold transition-all ${
             showChat
-              ? "bg-blue-600 border-blue-600 text-white"
-              : "bg-white border-gray-200 text-blue-600 hover:bg-blue-50"
+              ? "text-white border-transparent"
+              : "bg-white border-gray-200 text-[#0B2447] hover:bg-gray-50"
           }`}
+          style={showChat ? { background: "linear-gradient(135deg, #0B2447, #19A7CE)" } : {}}
         >
           <div className="flex items-center gap-2">
             <MessageCircle className="w-4 h-4" />
@@ -473,11 +475,11 @@ export default function TrialSessionsPage() {
     <div dir="rtl" className="max-w-2xl mx-auto space-y-6">
       {/* Page header */}
       <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-2xl bg-blue-600 flex items-center justify-center shadow-md shadow-blue-200">
+        <div className="w-11 h-11 rounded-2xl flex items-center justify-center shadow-lg shadow-[#0B2447]/20" style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}>
           <GraduationCap className="w-6 h-6 text-white" />
         </div>
         <div>
-          <h1 className="text-xl font-extrabold text-gray-900">الدروس التجريبية</h1>
+          <h1 className="text-xl font-black text-[#0B2447]">الدروس التجريبية</h1>
           <p className="text-gray-400 text-sm">تابع حجزك ودردش مع فريق الدعم</p>
         </div>
       </div>
@@ -497,12 +499,13 @@ export default function TrialSessionsPage() {
               onKeyDown={e => e.key === "Enter" && handleSearch()}
               placeholder="05xxxxxxxx"
               dir="ltr"
-              className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-400 transition"
+              className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#19A7CE] transition"
             />
             <button
               onClick={handleSearch}
               disabled={loading || !phoneInput.trim()}
-              className="px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm transition disabled:opacity-50 shadow-sm"
+              className="px-5 py-3 text-white font-bold rounded-xl text-sm transition disabled:opacity-50 shadow-sm"
+              style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}
             >
               {loading ? "..." : "بحث"}
             </button>
@@ -513,7 +516,7 @@ export default function TrialSessionsPage() {
       {/* Loading */}
       {loading && (
         <div className="flex flex-col items-center justify-center py-16 gap-3">
-          <div className="w-10 h-10 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <div className="w-10 h-10 border-2 border-[#19A7CE] border-t-transparent rounded-full animate-spin" />
           <p className="text-gray-400 text-sm">جاري التحميل...</p>
         </div>
       )}
@@ -534,7 +537,8 @@ export default function TrialSessionsPage() {
           </div>
           <a
             href={`${BASE_URL}/trial-booking`}
-            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl text-sm transition shadow-sm"
+            className="inline-flex items-center gap-2 text-white font-bold px-6 py-3 rounded-xl text-sm transition shadow-md hover:opacity-90"
+            style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}
           >
             <GraduationCap className="w-4 h-4" />
             احجز حصة تجريبية مجانية
@@ -553,15 +557,19 @@ export default function TrialSessionsPage() {
 
       {/* CTA if no phone on profile */}
       {!booking && !loading && !notFound && !student?.phone && (
-        <div className="bg-gradient-to-br from-blue-600 to-indigo-600 rounded-2xl p-6 text-white text-center space-y-4 shadow-lg shadow-blue-200">
-          <GraduationCap className="w-10 h-10 mx-auto opacity-80" />
-          <div>
-            <p className="font-extrabold text-lg">جرّب حصتك الأولى مجاناً!</p>
-            <p className="text-blue-100 text-sm mt-1">احجز الآن ونجد لك مدرساً متخصصاً خلال 24 ساعة</p>
+        <div className="rounded-2xl p-6 text-white text-center space-y-4 shadow-xl shadow-[#0B2447]/25 relative overflow-hidden" style={{ background: "linear-gradient(135deg, #0B2447 0%, #0d3057 50%, #19A7CE 100%)" }}>
+          <div className="absolute -top-8 -left-8 w-28 h-28 rounded-full bg-white/5" />
+          <div className="absolute -bottom-6 right-12 w-20 h-20 rounded-full" style={{ background: "rgba(245,166,35,0.15)" }} />
+          <div className="relative">
+            <div className="w-14 h-14 rounded-2xl mx-auto mb-3 flex items-center justify-center" style={{ background: "rgba(255,255,255,0.15)" }}>
+              <GraduationCap className="w-7 h-7 text-white" />
+            </div>
+            <p className="font-black text-lg">جرّب حصتك الأولى مجاناً!</p>
+            <p className="text-white/60 text-sm mt-1">احجز الآن ونجد لك مدرساً متخصصاً خلال 24 ساعة</p>
           </div>
           <a
             href={`${BASE_URL}/trial-booking`}
-            className="inline-flex items-center gap-2 bg-white hover:bg-blue-50 text-blue-700 font-bold px-6 py-3 rounded-xl text-sm transition shadow-sm"
+            className="relative inline-flex items-center gap-2 bg-white text-[#0B2447] font-bold px-6 py-3 rounded-xl text-sm transition shadow-sm hover:opacity-90"
           >
             احجز الآن ← <GraduationCap className="w-4 h-4" />
           </a>

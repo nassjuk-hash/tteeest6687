@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { User, Mail, Phone, Calendar, BookOpen, DollarSign, Camera, Loader2 } from "lucide-react";
+import { User, Mail, Phone, Calendar, BookOpen, DollarSign, Camera, Loader2, Edit3, Save, X } from "lucide-react";
 import { useGetStudentProfile, useUpdateStudentProfile } from "@workspace/api-client-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlatformSettings } from "@/contexts/SettingsContext";
@@ -83,148 +83,182 @@ export default function ProfilePage() {
   };
 
   const profile = data ?? student;
-
   const initials = profile?.name?.split(" ").map(n => n[0]).join("").slice(0, 2) ?? "ط";
 
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-foreground mb-1">ملفي الشخصي</h1>
-        <p className="text-muted-foreground">إدارة معلوماتك الشخصية</p>
+    <div dir="rtl">
+      {/* Header */}
+      <div className="mb-7 flex items-center gap-3">
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-md" style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}>
+          <User className="w-5 h-5 text-white" />
+        </div>
+        <div>
+          <h1 className="text-xl font-black text-[#0B2447]">ملفي الشخصي</h1>
+          <p className="text-sm text-gray-400">إدارة معلوماتك الشخصية</p>
+        </div>
       </div>
 
       {isLoading ? (
         <div className="space-y-4">
-          <div className="h-48 bg-muted animate-pulse rounded-2xl" />
-          <div className="h-64 bg-muted animate-pulse rounded-2xl" />
+          <div className="h-48 bg-gray-100 animate-pulse rounded-2xl" />
+          <div className="h-64 bg-gray-100 animate-pulse rounded-2xl" />
         </div>
       ) : (
-        <div className="space-y-6 max-w-2xl">
-          <div className="bg-card border border-card-border rounded-2xl p-6">
-            <div className="flex items-center gap-5 mb-6">
-              <div className="relative flex-shrink-0">
-                <div className="w-20 h-20 rounded-full overflow-hidden ring-4 ring-primary/10">
-                  {profile?.avatarUrl ? (
-                    <img src={profile.avatarUrl} alt={profile.name} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center text-white text-2xl font-bold">
-                      {initials}
-                    </div>
-                  )}
-                </div>
-                <button
-                  onClick={() => avatarInputRef.current?.click()}
-                  disabled={uploadingAvatar}
-                  className="absolute -bottom-1 -left-1 w-7 h-7 bg-primary text-white rounded-full flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors border-2 border-white"
-                  title="تغيير الصورة"
-                  data-testid="change-avatar-btn"
-                >
-                  {uploadingAvatar ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Camera className="w-3.5 h-3.5" />
-                  )}
-                </button>
-                <input
-                  ref={avatarInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="hidden"
-                  onChange={handleAvatarChange}
-                />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-foreground">{profile?.name}</h2>
-                <p className="text-muted-foreground text-sm">{profile?.email}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  عضو منذ {profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString("ar-SA", { month: "long", year: "numeric" }) : ""}
-                </p>
-                <p className="text-[10px] text-muted-foreground/70 mt-1">اضغط على أيقونة الكاميرا لتغيير الصورة</p>
-              </div>
+        <div className="space-y-5 max-w-2xl">
+          {/* Profile Card */}
+          <div className="rounded-2xl overflow-hidden shadow-sm" style={{ background: "white", border: "1px solid #f1f5f9" }}>
+            {/* Gradient banner */}
+            <div className="h-24 relative" style={{ background: "linear-gradient(135deg, #0B2447 0%, #19A7CE 100%)" }}>
+              <div className="absolute inset-0 opacity-5" style={{ backgroundImage: "repeating-linear-gradient(45deg, transparent, transparent 15px, rgba(255,255,255,0.1) 15px, rgba(255,255,255,0.1) 16px)" }} />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-muted/50 rounded-xl p-4 text-center">
-                <div className="text-2xl font-bold text-primary">{profile?.totalBookings ?? 0}</div>
-                <div className="text-sm text-muted-foreground flex items-center justify-center gap-1 mt-1">
-                  <BookOpen className="w-3.5 h-3.5" />
-                  جلسة محجوزة
+            <div className="px-6 pb-6">
+              {/* Avatar */}
+              <div className="flex items-end justify-between -mt-10 mb-4">
+                <div className="relative">
+                  <div className="w-20 h-20 rounded-2xl overflow-hidden ring-4 ring-white shadow-xl">
+                    {profile?.avatarUrl ? (
+                      <img src={profile.avatarUrl} alt={profile.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-white text-2xl font-black" style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}>
+                        {initials}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => avatarInputRef.current?.click()}
+                    disabled={uploadingAvatar}
+                    className="absolute -bottom-1 -left-1 w-8 h-8 rounded-xl flex items-center justify-center shadow-lg border-2 border-white transition-opacity hover:opacity-90"
+                    style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}
+                    title="تغيير الصورة"
+                    data-testid="change-avatar-btn"
+                  >
+                    {uploadingAvatar ? (
+                      <Loader2 className="w-3.5 h-3.5 text-white animate-spin" />
+                    ) : (
+                      <Camera className="w-3.5 h-3.5 text-white" />
+                    )}
+                  </button>
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={handleAvatarChange}
+                  />
                 </div>
               </div>
-              <div className="bg-muted/50 rounded-xl p-4 text-center">
-                <div className="text-2xl font-bold text-primary">{profile?.totalPaid ?? 0}</div>
-                <div className="text-sm text-muted-foreground flex items-center justify-center gap-1 mt-1">
-                  <DollarSign className="w-3.5 h-3.5" />
-                  {currencySymbol} إجمالي
+
+              <div className="mb-1">
+                <h2 className="text-xl font-black text-[#0B2447]">{profile?.name}</h2>
+                <p className="text-sm text-gray-400">{profile?.email}</p>
+                <p className="text-xs text-gray-300 mt-0.5">
+                  عضو منذ {profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString("ar-SA", { month: "long", year: "numeric" }) : ""}
+                </p>
+              </div>
+
+              {/* Stats row */}
+              <div className="grid grid-cols-2 gap-3 mt-5">
+                <div className="rounded-xl p-4 text-center" style={{ background: "linear-gradient(135deg, rgba(11,36,71,0.04), rgba(25,167,206,0.04))", border: "1px solid rgba(25,167,206,0.10)" }}>
+                  <div className="text-2xl font-black text-[#19A7CE]">{profile?.totalBookings ?? 0}</div>
+                  <div className="text-xs text-gray-400 flex items-center justify-center gap-1 mt-1">
+                    <BookOpen className="w-3.5 h-3.5" />
+                    جلسة محجوزة
+                  </div>
+                </div>
+                <div className="rounded-xl p-4 text-center" style={{ background: "linear-gradient(135deg, rgba(11,36,71,0.04), rgba(25,167,206,0.04))", border: "1px solid rgba(25,167,206,0.10)" }}>
+                  <div className="text-2xl font-black text-[#0B2447]">{profile?.totalPaid ?? 0}</div>
+                  <div className="text-xs text-gray-400 flex items-center justify-center gap-1 mt-1">
+                    <DollarSign className="w-3.5 h-3.5" />
+                    {currencySymbol} إجمالي
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="bg-card border border-card-border rounded-2xl p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold text-foreground">المعلومات الشخصية</h3>
+          {/* Personal Info Card */}
+          <div className="rounded-2xl shadow-sm" style={{ background: "white", border: "1px solid #f1f5f9" }}>
+            <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: "1px solid #f8fafc" }}>
+              <h3 className="font-black text-[#0B2447] text-base">المعلومات الشخصية</h3>
               {!isEditing && (
-                <Button variant="outline" size="sm" onClick={() => setIsEditing(true)} data-testid="edit-profile-btn">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsEditing(true)}
+                  className="gap-1.5 rounded-lg text-[#19A7CE] border-[#19A7CE]/30 hover:bg-[#19A7CE]/5"
+                  data-testid="edit-profile-btn"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
                   تعديل
                 </Button>
               )}
             </div>
 
-            {isEditing ? (
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                <div>
-                  <Label>الاسم الكامل</Label>
-                  <Input {...register("name")} className="mt-1" data-testid="profile-name" />
-                  {errors.name && <p className="text-destructive text-xs mt-1">{errors.name.message}</p>}
-                </div>
-                <div>
-                  <Label>رقم الهاتف</Label>
-                  <Input {...register("phone")} type="tel" className="mt-1" data-testid="profile-phone" />
-                </div>
-                <div className="flex gap-3 pt-2">
-                  <Button variant="outline" type="button" onClick={() => setIsEditing(false)}>إلغاء</Button>
-                  <Button type="submit" disabled={saving} className="bg-primary text-white" data-testid="save-profile-btn">
-                    {saving ? "جاري الحفظ..." : "حفظ التغييرات"}
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 py-2.5 px-3 bg-muted/30 rounded-xl">
-                  <User className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+            <div className="p-6">
+              {isEditing ? (
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                   <div>
-                    <div className="text-xs text-muted-foreground">الاسم</div>
-                    <div className="font-medium text-foreground" data-testid="display-name">{profile?.name}</div>
+                    <Label className="text-sm font-semibold text-gray-600 mb-1.5 block">الاسم الكامل</Label>
+                    <Input
+                      {...register("name")}
+                      className="rounded-xl border-gray-200 focus:border-[#19A7CE] focus:ring-[#19A7CE]/20"
+                      data-testid="profile-name"
+                    />
+                    {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name.message}</p>}
                   </div>
-                </div>
-                <div className="flex items-center gap-3 py-2.5 px-3 bg-muted/30 rounded-xl">
-                  <Mail className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                   <div>
-                    <div className="text-xs text-muted-foreground">البريد الإلكتروني</div>
-                    <div className="font-medium text-foreground">{profile?.email}</div>
+                    <Label className="text-sm font-semibold text-gray-600 mb-1.5 block">رقم الهاتف</Label>
+                    <Input
+                      {...register("phone")}
+                      type="tel"
+                      className="rounded-xl border-gray-200 focus:border-[#19A7CE] focus:ring-[#19A7CE]/20"
+                      data-testid="profile-phone"
+                    />
                   </div>
-                </div>
-                {profile?.phone && (
-                  <div className="flex items-center gap-3 py-2.5 px-3 bg-muted/30 rounded-xl">
-                    <Phone className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                    <div>
-                      <div className="text-xs text-muted-foreground">رقم الهاتف</div>
-                      <div className="font-medium text-foreground">{profile.phone}</div>
+                  <div className="flex gap-2 pt-1">
+                    <Button
+                      variant="outline"
+                      type="button"
+                      onClick={() => setIsEditing(false)}
+                      className="gap-1.5 rounded-lg"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      إلغاء
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={saving}
+                      className="gap-1.5 text-white rounded-lg shadow-md"
+                      style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}
+                      data-testid="save-profile-btn"
+                    >
+                      {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                      {saving ? "جاري الحفظ..." : "حفظ التغييرات"}
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <div className="space-y-3">
+                  {[
+                    { icon: User, label: "الاسم", value: profile?.name, testId: "display-name" },
+                    { icon: Mail, label: "البريد الإلكتروني", value: profile?.email },
+                    ...(profile?.phone ? [{ icon: Phone, label: "رقم الهاتف", value: profile.phone }] : []),
+                    { icon: Calendar, label: "تاريخ التسجيل", value: profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString("ar-SA", { year: "numeric", month: "long", day: "numeric" }) : "" },
+                  ].map((item, i) => (
+                    <div key={i} className="flex items-center gap-3 py-3 px-4 rounded-xl transition-colors hover:bg-gray-50/60" style={{ border: "1px solid #f8fafc" }}>
+                      <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "rgba(25,167,206,0.08)" }}>
+                        <item.icon className="w-4 h-4 text-[#19A7CE]" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs text-gray-400 font-medium">{item.label}</div>
+                        <div className="font-semibold text-gray-800 text-sm truncate" data-testid={item.testId}>{item.value}</div>
+                      </div>
                     </div>
-                  </div>
-                )}
-                <div className="flex items-center gap-3 py-2.5 px-3 bg-muted/30 rounded-xl">
-                  <Calendar className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                  <div>
-                    <div className="text-xs text-muted-foreground">تاريخ التسجيل</div>
-                    <div className="font-medium text-foreground">
-                      {profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString("ar-SA", { year: "numeric", month: "long", day: "numeric" }) : ""}
-                    </div>
-                  </div>
+                  ))}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       )}

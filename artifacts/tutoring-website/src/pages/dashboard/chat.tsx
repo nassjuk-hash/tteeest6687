@@ -21,7 +21,7 @@ export default function ChatPage() {
 
   const [selectedConvId, setSelectedConvId] = useState<number | null>(null);
   const [newMessage, setNewMessage] = useState("");
-  const [showList, setShowList] = useState(true); // mobile: show list or chat
+  const [showList, setShowList] = useState(true);
 
   const { data: conversationsData, isLoading: convLoading } = useGetStudentConversations({
     query: {
@@ -47,7 +47,6 @@ export default function ChatPage() {
   const messages = messagesData ?? [];
   const selectedConv = conversations.find(c => c.id === selectedConvId);
 
-  // Auto-select first conversation on load
   useEffect(() => {
     if (!selectedConvId && conversations.length > 0) {
       setSelectedConvId(conversations[0].id);
@@ -55,7 +54,6 @@ export default function ChatPage() {
     }
   }, [conversations]);
 
-  // Scroll to bottom when messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
@@ -66,7 +64,6 @@ export default function ChatPage() {
     setNewMessage("");
     try {
       await sendMessage({ id: selectedConvId, data: { content: text } });
-      // Invalidate using the correct query key
       queryClient.invalidateQueries({ queryKey: getGetStudentConversationMessagesQueryKey(selectedConvId) });
       queryClient.invalidateQueries({ queryKey: getGetStudentConversationsQueryKey() });
     } catch {
@@ -84,92 +81,98 @@ export default function ChatPage() {
     setShowList(false);
   };
 
-  // Conversation list panel
   const ConvList = (
     <div className="flex flex-col h-full">
-      <div className="p-4 border-b border-gray-100">
-        <h2 className="font-bold text-sm text-gray-700">المحادثات</h2>
+      {/* List header */}
+      <div className="px-4 py-3.5" style={{ borderBottom: "1px solid rgba(255,255,255,0.08)", background: "rgba(0,0,0,0.15)" }}>
+        <h2 className="font-black text-sm text-white/80">المحادثات</h2>
       </div>
       <div className="flex-1 overflow-y-auto">
         {convLoading ? (
           <div className="p-4 space-y-3">
-            {[1,2,3].map(i => <div key={i} className="h-16 bg-gray-100 animate-pulse rounded-xl" />)}
+            {[1,2,3].map(i => <div key={i} className="h-16 rounded-xl animate-pulse" style={{ background: "rgba(255,255,255,0.06)" }} />)}
           </div>
         ) : conversations.length === 0 ? (
-          <div className="p-6 text-center text-gray-400 text-sm">
-            <MessageSquare className="w-10 h-10 mx-auto mb-2 opacity-30" />
-            لا توجد محادثات بعد
+          <div className="p-6 text-center">
+            <MessageSquare className="w-10 h-10 mx-auto mb-2 opacity-20 text-white" />
+            <p className="text-white/40 text-sm">لا توجد محادثات بعد</p>
           </div>
         ) : (
-          conversations.map(conv => (
-            <button
-              key={conv.id}
-              onClick={() => handleSelectConv(conv.id)}
-              className={`w-full p-4 text-right hover:bg-gray-50 transition-colors border-b border-gray-50 flex items-center gap-3 ${
-                selectedConvId === conv.id ? "bg-primary/8 border-r-2 border-r-primary" : ""
-              }`}
-              data-testid={`conversation-${conv.id}`}
-            >
-              {(conv as any).tutorAvatarUrl ? (
-                <img src={(conv as any).tutorAvatarUrl} alt={conv.tutorName ?? "م"} className="w-10 h-10 rounded-full object-cover flex-shrink-0" />
-              ) : (
-                <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-bold flex-shrink-0 text-sm">
-                  {conv.tutorName?.charAt(0) ?? "م"}
+          conversations.map(conv => {
+            const isSelected = selectedConvId === conv.id;
+            return (
+              <button
+                key={conv.id}
+                onClick={() => handleSelectConv(conv.id)}
+                className={`w-full p-4 text-right flex items-center gap-3 transition-all ${!isSelected ? "hover:bg-white/5" : ""}`}
+                style={isSelected
+                  ? { background: "rgba(25,167,206,0.15)", borderRight: "2px solid #19A7CE" }
+                  : { borderRight: "2px solid transparent" }
+                }
+                data-testid={`conversation-${conv.id}`}
+              >
+                {(conv as any).tutorAvatarUrl ? (
+                  <img src={(conv as any).tutorAvatarUrl} alt={conv.tutorName ?? "م"} className="w-10 h-10 rounded-full object-cover flex-shrink-0 ring-2 ring-white/10" />
+                ) : (
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-black flex-shrink-0 text-sm shadow-md" style={{ background: "linear-gradient(135deg, #19A7CE, #0B2447)" }}>
+                    {conv.tutorName?.charAt(0) ?? "م"}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1 text-right">
+                  <div className="font-bold text-sm text-white/90 truncate">{conv.tutorName ?? "مدرس"}</div>
+                  <div className="text-xs text-white/40 truncate mt-0.5">{conv.lastMessage ?? "ابدأ المحادثة"}</div>
                 </div>
-              )}
-              <div className="min-w-0 flex-1 text-right">
-                <div className="font-semibold text-sm text-gray-900 truncate">{conv.tutorName ?? "مدرس"}</div>
-                <div className="text-xs text-gray-400 truncate mt-0.5">{conv.lastMessage ?? "ابدأ المحادثة"}</div>
-              </div>
-            </button>
-          ))
+              </button>
+            );
+          })
         )}
       </div>
     </div>
   );
 
-  // Messages panel
   const MsgPanel = (
-    <div className="flex-1 flex flex-col h-full">
+    <div className="flex-1 flex flex-col h-full bg-white">
       {selectedConvId ? (
         <>
-          {/* Header */}
-          <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-3 bg-white">
-            {/* Mobile back button */}
+          {/* Chat header */}
+          <div className="px-4 py-3 flex items-center gap-3 shadow-sm" style={{ background: "white", borderBottom: "1px solid #f1f5f9" }}>
             <button
               onClick={() => setShowList(true)}
-              className="md:hidden p-1.5 rounded-lg hover:bg-gray-100 text-gray-500"
+              className="md:hidden p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
             {(selectedConv as any)?.tutorAvatarUrl ? (
-              <img src={(selectedConv as any).tutorAvatarUrl} alt={selectedConv?.tutorName ?? "م"} className="w-9 h-9 rounded-full object-cover flex-shrink-0" />
+              <img src={(selectedConv as any).tutorAvatarUrl} alt={selectedConv?.tutorName ?? "م"} className="w-10 h-10 rounded-full object-cover flex-shrink-0 shadow-sm" />
             ) : (
-              <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+              <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-black text-sm flex-shrink-0 shadow-md" style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}>
                 {selectedConv?.tutorName?.charAt(0) ?? "م"}
               </div>
             )}
-            <div>
-              <div className="font-bold text-sm text-gray-900">{selectedConv?.tutorName ?? "مدرس"}</div>
-              <div className="flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span className="text-xs text-gray-400">متاح</span>
+            <div className="flex-1">
+              <div className="font-black text-sm text-[#0B2447]">{selectedConv?.tutorName ?? "مدرس"}</div>
+              <div className="flex items-center gap-1 mt-0.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-xs text-gray-400">متاح للمراسلة</span>
               </div>
             </div>
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50/50">
+          <div className="flex-1 overflow-y-auto p-4 space-y-3" style={{ background: "#f8fafc" }}>
             {msgLoading ? (
               <div className="space-y-3">
                 {[1,2,3].map(i => (
-                  <div key={i} className={`h-12 bg-gray-200 animate-pulse rounded-2xl ${i%2===0 ? "w-3/4" : "w-2/3 mr-auto"}`} />
+                  <div key={i} className={`h-10 bg-gray-200 animate-pulse rounded-2xl ${i%2===0 ? "w-3/4" : "w-2/3 mr-auto"}`} />
                 ))}
               </div>
             ) : messages.length === 0 ? (
-              <div className="text-center text-gray-400 text-sm py-16">
-                <MessageSquare className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                ابدأ محادثتك مع المدرس
+              <div className="text-center text-gray-400 py-16">
+                <div className="w-14 h-14 rounded-2xl mx-auto mb-3 flex items-center justify-center" style={{ background: "rgba(25,167,206,0.06)" }}>
+                  <MessageSquare className="w-7 h-7 text-[#19A7CE]/30" />
+                </div>
+                <p className="font-medium text-sm">ابدأ محادثتك مع المدرس</p>
+                <p className="text-xs text-gray-300 mt-1">أرسل رسالتك الأولى</p>
               </div>
             ) : (
               messages.map(msg => {
@@ -184,18 +187,20 @@ export default function ChatPage() {
                       (selectedConv as any)?.tutorAvatarUrl ? (
                         <img src={(selectedConv as any).tutorAvatarUrl} alt={selectedConv?.tutorName ?? "م"} className="w-7 h-7 rounded-full object-cover ml-2 flex-shrink-0 self-end mb-1" />
                       ) : (
-                        <div className="w-7 h-7 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold ml-2 flex-shrink-0 self-end mb-1">
+                        <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold ml-2 flex-shrink-0 self-end mb-1" style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}>
                           {selectedConv?.tutorName?.charAt(0) ?? "م"}
                         </div>
                       )
                     )}
-                    <div className={`max-w-[72%] px-4 py-2.5 rounded-2xl text-sm shadow-sm ${
-                      isStudent
-                        ? "bg-primary text-white rounded-bl-sm"
-                        : "bg-white text-gray-800 rounded-br-sm"
-                    }`}>
+                    <div
+                      className={`max-w-[72%] px-4 py-2.5 rounded-2xl text-sm shadow-sm ${isStudent ? "rounded-bl-sm" : "rounded-br-sm"}`}
+                      style={isStudent
+                        ? { background: "linear-gradient(135deg, #0B2447, #19A7CE)", color: "white" }
+                        : { background: "white", color: "#1e293b", border: "1px solid #f1f5f9" }
+                      }
+                    >
                       <p className="leading-relaxed">{msg.content}</p>
-                      <p className={`text-[10px] mt-1 ${isStudent ? "text-white/60 text-left" : "text-gray-400 text-right"}`}>
+                      <p className={`text-[10px] mt-1 ${isStudent ? "text-white/50 text-left" : "text-gray-400 text-right"}`}>
                         {timeStr}
                       </p>
                     </div>
@@ -207,20 +212,21 @@ export default function ChatPage() {
           </div>
 
           {/* Input */}
-          <div className="p-3 border-t border-gray-100 bg-white">
+          <div className="p-3" style={{ background: "white", borderTop: "1px solid #f1f5f9" }}>
             <div className="flex gap-2">
               <Input
                 value={newMessage}
                 onChange={e => setNewMessage(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="اكتب رسالتك..."
-                className="flex-1 rounded-xl bg-gray-50 border-gray-200"
+                className="flex-1 rounded-xl border-gray-200 bg-gray-50 focus:bg-white focus:border-[#19A7CE] transition-all"
                 data-testid="message-input"
               />
               <Button
                 onClick={handleSend}
                 disabled={!newMessage.trim() || sending}
-                className="bg-primary text-white px-3 rounded-xl"
+                className="px-3 rounded-xl text-white shadow-md transition-all hover:opacity-90"
+                style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}
                 data-testid="send-message-btn"
               >
                 <Send className="w-4 h-4" />
@@ -229,10 +235,12 @@ export default function ChatPage() {
           </div>
         </>
       ) : (
-        <div className="flex-1 flex items-center justify-center text-center text-gray-400">
+        <div className="flex-1 flex items-center justify-center text-center">
           <div>
-            <MessageSquare className="w-16 h-16 mx-auto mb-4 opacity-20" />
-            <p className="font-medium">اختر محادثة للبدء</p>
+            <div className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center" style={{ background: "rgba(25,167,206,0.06)" }}>
+              <MessageSquare className="w-8 h-8 text-[#19A7CE]/30" />
+            </div>
+            <p className="font-bold text-gray-400">اختر محادثة للبدء</p>
           </div>
         </div>
       )}
@@ -240,16 +248,21 @@ export default function ChatPage() {
   );
 
   return (
-    <div>
-      <div className="mb-4 md:mb-6">
-        <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-0.5">الرسائل</h1>
-        <p className="text-sm text-gray-500">تواصل مع مدرسيك مباشرة</p>
+    <div dir="rtl">
+      <div className="mb-5 flex items-center gap-3">
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-md" style={{ background: "linear-gradient(135deg, #0B2447, #19A7CE)" }}>
+          <MessageSquare className="w-5 h-5 text-white" />
+        </div>
+        <div>
+          <h1 className="text-xl font-black text-[#0B2447]">الرسائل</h1>
+          <p className="text-sm text-gray-400">تواصل مع مدرسيك مباشرة</p>
+        </div>
       </div>
 
-      <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm" style={{ height: "calc(100vh - 220px)", minHeight: 420 }}>
+      <div className="rounded-2xl overflow-hidden shadow-lg" style={{ height: "calc(100vh - 220px)", minHeight: 420, border: "1px solid #f1f5f9" }}>
         {/* Desktop: side by side */}
         <div className="hidden md:flex h-full">
-          <div className="w-72 border-l border-gray-100 flex-shrink-0 flex flex-col">
+          <div className="w-72 flex-shrink-0 flex flex-col" style={{ background: "linear-gradient(180deg, #0B2447 0%, #0d2d56 50%, #122d5e 100%)", borderLeft: "1px solid rgba(255,255,255,0.05)" }}>
             {ConvList}
           </div>
           {MsgPanel}
@@ -257,7 +270,11 @@ export default function ChatPage() {
 
         {/* Mobile: show list OR chat */}
         <div className="md:hidden h-full flex flex-col">
-          {showList || !selectedConvId ? ConvList : MsgPanel}
+          {showList || !selectedConvId ? (
+            <div className="h-full" style={{ background: "linear-gradient(180deg, #0B2447 0%, #0d2d56 100%)" }}>
+              {ConvList}
+            </div>
+          ) : MsgPanel}
         </div>
       </div>
     </div>

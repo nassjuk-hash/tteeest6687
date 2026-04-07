@@ -143,14 +143,14 @@ function ClaimDemo() {
       tag: "جراحة عامة",
       error: true,
       responsible: "الطبيب المعالج (70%) · قسم الطوارئ (30%)",
-      amount: "45,000 – 75,000 ر.س",
+      amount: "45,000 – 75,000$",
     },
     {
       label: "تأخر في الاستجابة — حالة طارئة",
       tag: "طب طوارئ",
       error: true,
       responsible: "إدارة المستشفى (60%) · طاقم التمريض (40%)",
-      amount: "30,000 – 60,000 ر.س",
+      amount: "30,000 – 60,000$",
     },
     {
       label: "وفاة خلال عملية اختيارية",
@@ -515,15 +515,15 @@ export default function InsurancePage() {
                 <div className="space-y-2 text-xs">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">أدنى حد</span>
-                    <span className="font-bold">38,000 ر.س</span>
+                    <span className="font-bold">38,000$</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">متوسط مقترح</span>
-                    <span className="font-extrabold text-base" style={{ color: GOLD }}>57,500 ر.س</span>
+                    <span className="font-extrabold text-base" style={{ color: GOLD }}>57,500$</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">أقصى حد</span>
-                    <span className="font-bold">82,000 ر.س</span>
+                    <span className="font-bold">82,000$</span>
                   </div>
                   <div className="mt-2 pt-2 border-t border-border/30 text-[10px] text-muted-foreground">
                     مبني على 127 حكماً قضائياً مماثلاً

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
+import { createContext, useContext, useCallback, ReactNode } from "react";
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
   SAR: "ر.س",
@@ -17,8 +17,8 @@ interface SettingsContextValue {
 }
 
 const SettingsContext = createContext<SettingsContextValue>({
-  currencySymbol: "د.ك",
-  formatCurrency: (amount) => `${amount.toFixed(2)} د.ك`,
+  currencySymbol: "$",
+  formatCurrency: (amount) => `$${amount.toFixed(2)}`,
 });
 
 export function usePlatformSettings() {
@@ -26,28 +26,13 @@ export function usePlatformSettings() {
 }
 
 export function PlatformSettingsProvider({ children }: { children: ReactNode }) {
-  const [currencyCode, setCurrencyCode] = useState("KWD");
+  const currencyCode = "USD";
 
-  const fetchSettings = useCallback(async () => {
-    try {
-      const res = await fetch("/api/settings");
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.currency) setCurrencyCode(data.currency);
-      }
-    } catch {
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
-
-  const currencySymbol = CURRENCY_SYMBOLS[currencyCode] ?? currencyCode;
+  const currencySymbol = CURRENCY_SYMBOLS[currencyCode] ?? "$";
 
   const formatCurrency = useCallback(
-    (amount: number) => `${amount.toFixed(2)} ${CURRENCY_SYMBOLS[currencyCode] ?? currencyCode}`,
-    [currencyCode]
+    (amount: number) => `$${amount.toFixed(2)}`,
+    []
   );
 
   return (

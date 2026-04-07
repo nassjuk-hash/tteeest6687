@@ -384,7 +384,7 @@ export default function CourseDetailPage() {
         <div className="bg-white rounded-2xl shadow-xl p-5 border border-slate-100">
           <div className="flex items-center justify-between mb-4">
             <span className="text-2xl font-black" style={{ color: "#0B2447" }}>
-              {isFree ? "مجاني" : `${course.price.toLocaleString("ar-SA")} ر.س`}
+              {isFree ? "مجاني" : `$${course.price.toLocaleString("en-US")}`}
             </span>
             {!isFree && <span className="text-xs text-emerald-600 font-bold bg-emerald-50 px-2 py-1 rounded-lg">ادفع مرة واحدة</span>}
           </div>
@@ -572,9 +572,8 @@ function EnrollmentCard({
             ) : (
               <div>
                 <span className="text-3xl font-black" style={{ color: "#0B2447" }}>
-                  {course.price.toLocaleString("ar-SA")}
+                  ${course.price.toLocaleString("en-US")}
                 </span>
-                <span className="text-base font-bold text-slate-500 mr-1">ر.س</span>
               </div>
             )}
           </div>

@@ -60,7 +60,7 @@ function fmtDuration(minutes: number): string {
 
 function fmtPrice(price: number): string {
   if (!price) return "مجاني";
-  return `${price.toLocaleString("ar-SA")} ر.س`;
+  return `$${price.toLocaleString("en-US")}`;
 }
 
 /* ── Skeleton Card ──────────────────────────────────────────────────────── */

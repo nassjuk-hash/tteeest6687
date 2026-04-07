@@ -114,7 +114,7 @@ export default function PaymentsPage() {
             <DollarSign className="w-5 h-5 mb-3 opacity-80" />
             <div className="text-2xl font-black">{total.toLocaleString()}</div>
             <div className="text-xs opacity-70 mt-0.5">إجمالي المدفوعات</div>
-            <div className="text-[10px] opacity-40 mt-0.5">ر.س</div>
+            <div className="text-[10px] opacity-40 mt-0.5">$</div>
           </div>
           {/* This month */}
           <div className="rounded-2xl p-5 shadow-sm" style={{ background: "white", border: "1px solid #f1f5f9" }}>
@@ -123,7 +123,7 @@ export default function PaymentsPage() {
             </div>
             <div className="text-2xl font-black text-[#0B2447]">{thisMonth.toLocaleString()}</div>
             <div className="text-xs text-gray-400 mt-0.5">هذا الشهر</div>
-            <div className="text-[10px] text-gray-300 mt-0.5">ر.س</div>
+            <div className="text-[10px] text-gray-300 mt-0.5">$</div>
           </div>
           {/* Count */}
           <div className="rounded-2xl p-5 shadow-sm" style={{ background: "white", border: "1px solid #f1f5f9" }}>
@@ -168,7 +168,7 @@ export default function PaymentsPage() {
                   <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: "#f1f5f9", color: "#64748b" }}>{items.length} عملية</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-sm font-black text-[#0B2447]">{monthTotal.toLocaleString()} ر.س</span>
+                  <span className="text-sm font-black text-[#0B2447]">{monthTotal.toLocaleString()} $</span>
                   <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "#f8fafc" }}>
                     {isExpanded
                       ? <ChevronUp className="w-4 h-4 text-gray-400" />
@@ -205,7 +205,7 @@ export default function PaymentsPage() {
                       {/* Amount */}
                       <div className="text-right flex-shrink-0">
                         <div className="text-sm font-black text-[#0B2447]">{p.amount.toLocaleString()}</div>
-                        <div className="text-[10px] text-gray-400">ر.س</div>
+                        <div className="text-[10px] text-gray-400">$</div>
                       </div>
                     </div>
                   ))}

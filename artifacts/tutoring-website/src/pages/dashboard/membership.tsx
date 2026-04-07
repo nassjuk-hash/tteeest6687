@@ -199,11 +199,11 @@ export default function MembershipPage() {
                   <div className="text-left flex-shrink-0">
                     {pkg.packageDetails.originalPrice && (
                       <div className="text-white/40 text-xs line-through">
-                        {pkg.packageDetails.originalPrice.toLocaleString()} ر.س
+                        {pkg.packageDetails.originalPrice.toLocaleString()} $
                       </div>
                     )}
                     <div className="text-2xl font-black">
-                      {pkg.packageDetails.price.toLocaleString()} <span className="text-sm font-normal opacity-70">ر.س</span>
+                      {pkg.packageDetails.price.toLocaleString()} <span className="text-sm font-normal opacity-70">$</span>
                     </div>
                   </div>
                 )}

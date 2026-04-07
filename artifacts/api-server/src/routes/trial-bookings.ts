@@ -20,7 +20,7 @@ const router: IRouter = Router();
 
 const GRADES = ["KG1","KG2","G1","G2","G3","G4","G5","G6","G7","G8","G9","G10","G11","G12"] as const;
 const BOOKING_TYPES = ["online","in-person"] as const;
-const STATUSES = ["pending","contacted","confirmed","cancelled"] as const;
+const STATUSES = ["pending","contacted","confirmed","assigned","cancelled"] as const;
 
 const SubmitSchema = z.object({
   name: z.string().min(2),
@@ -87,7 +87,7 @@ router.patch("/dashboard/trial-bookings/:id/assign-tutor", async (req, res): Pro
   if (!parsed.success) { res.status(400).json({ error: "بيانات غير صحيحة" }); return; }
   const { tutorId, tutorName } = parsed.data;
   await db.execute(sql.raw(
-    `UPDATE trial_bookings SET tutor_id = ${tutorId}, tutor_name = '${tutorName.replace(/'/g,"''")}', status = 'contacted', updated_at = NOW() WHERE id = ${id}`
+    `UPDATE trial_bookings SET tutor_id = ${tutorId}, tutor_name = '${tutorName.replace(/'/g,"''")}', status = 'assigned', updated_at = NOW() WHERE id = ${id}`
   ));
   res.json({ success: true });
 });

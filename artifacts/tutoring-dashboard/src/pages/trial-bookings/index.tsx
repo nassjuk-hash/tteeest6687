@@ -199,6 +199,7 @@ export default function TrialBookingsPage() {
     pending:   bookings.filter(b => b.status === "pending").length,
     contacted: bookings.filter(b => b.status === "contacted").length,
     confirmed: bookings.filter(b => b.status === "confirmed").length,
+    assigned:  bookings.filter(b => b.status === "assigned").length,
     cancelled: bookings.filter(b => b.status === "cancelled").length,
   };
 
@@ -207,6 +208,7 @@ export default function TrialBookingsPage() {
     { key: "pending",   label: "قيد الانتظار", count: stats.pending },
     { key: "contacted", label: "تم التواصل",   count: stats.contacted },
     { key: "confirmed", label: "مؤكد",         count: stats.confirmed },
+    { key: "assigned",  label: "تم التعيين",   count: stats.assigned },
     { key: "cancelled", label: "ملغي",         count: stats.cancelled },
   ];
 
@@ -228,7 +230,7 @@ export default function TrialBookingsPage() {
               </div>
               <span className="text-teal-300 text-sm font-medium">لوحة الإدارة</span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight">الحصص التجريبية المجانية</h1>
+            <h1 className="text-2xl font-bold tracking-tight">الجلسات الاستشارية</h1>
             <p className="text-white/45 text-sm mt-1">إدارة طلبات الحصص التجريبية وتعيين المدرسين المناسبين</p>
           </div>
           <button onClick={fetchBookings}

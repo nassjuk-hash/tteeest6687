@@ -136,12 +136,15 @@ router.get("/members/pending-memberships", async (_req, res): Promise<void> => {
              sp.purchased_at, sp.expires_at, sp.is_active,
              sp.receipt_url, sp.receipt_status, sp.admin_notes,
              sp.remaining_sessions, sp.total_sessions,
+             sp.upgrade_from_id, sp.upgrade_price,
              s.name AS student_name, s.email AS student_email, s.phone AS student_phone,
-             p.price, p.permissions, p.allowed_course_ids
+             p.price, p.permissions, p.allowed_course_ids,
+             old_sp.package_name AS from_package_name
       FROM student_packages sp
       LEFT JOIN students s ON s.id = sp.student_id
       LEFT JOIN packages p ON p.id = sp.package_id
-      WHERE sp.is_active = false
+      LEFT JOIN student_packages old_sp ON old_sp.id = sp.upgrade_from_id
+      WHERE sp.is_active = false AND sp.receipt_status != 'rejected'
       ORDER BY sp.purchased_at DESC
     `);
     res.json(rows);
@@ -151,14 +154,29 @@ router.get("/members/pending-memberships", async (_req, res): Promise<void> => {
 router.patch("/members/memberships/:id/activate", async (req, res): Promise<void> => {
   const id = parseInt(req.params.id);
   const { admin_notes } = req.body;
+  const client = (db as any).$client;
   try {
-    const { rows } = await (db as any).$client.query(
+    // Get the record first to check if it's an upgrade
+    const { rows: [record] } = await client.query(
+      `SELECT * FROM student_packages WHERE id = $1`, [id]
+    );
+    if (!record) { res.status(404).json({ error: "Not found" }); return; }
+
+    // If it's an upgrade, deactivate the old subscription first
+    if (record.upgrade_from_id) {
+      await client.query(
+        `UPDATE student_packages SET is_active = false WHERE id = $1`,
+        [record.upgrade_from_id]
+      );
+    }
+
+    // Activate the new subscription
+    const { rows } = await client.query(
       `UPDATE student_packages
        SET is_active = true, receipt_status = 'approved', admin_notes = $1
        WHERE id = $2 RETURNING *`,
       [admin_notes ?? null, id]
     );
-    if (!rows[0]) { res.status(404).json({ error: "Not found" }); return; }
     res.json(rows[0]);
   } catch (e: any) { res.status(500).json({ error: e.message }); }
 });

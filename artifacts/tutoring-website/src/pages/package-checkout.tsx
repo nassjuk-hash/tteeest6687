@@ -164,6 +164,9 @@ export default function PackageCheckoutPage() {
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [receiptUploading, setReceiptUploading] = useState(false);
   const [receiptUploaded, setReceiptUploaded] = useState(false);
+  const [activeSubscription, setActiveSubscription] = useState<any>(null);
+  const [isUpgrade, setIsUpgrade] = useState(false);
+  const [priceDifference, setPriceDifference] = useState<number | null>(null);
 
   /* ── Fetch package ── */
   useEffect(() => {
@@ -182,6 +185,27 @@ export default function PackageCheckoutPage() {
   useEffect(() => {
     if (isAuthenticated && step === "auth") setStep("review");
   }, [isAuthenticated]);
+
+  /* ── Detect upgrade when entering review step ── */
+  useEffect(() => {
+    if (step !== "review" || !token || !pkg) return;
+    fetch("/api/auth/student/my-packages", { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.json())
+      .then((data: any[]) => {
+        if (!Array.isArray(data)) return;
+        const active = data.find(d => d.isActive && d.packageId !== pkg.id);
+        if (!active) return;
+        const activePkg = active.packageDetails;
+        if (!activePkg) return;
+        const diff = pkg.price - activePkg.price;
+        if (diff > 0) {
+          setActiveSubscription(active);
+          setIsUpgrade(true);
+          setPriceDifference(diff);
+        }
+      })
+      .catch(() => {});
+  }, [step, token, pkg]);
 
   /* ── Login form ── */
   const loginForm = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
@@ -229,10 +253,16 @@ export default function PackageCheckoutPage() {
     if (!token || !packageId) return;
     setSubmitting(true);
     try {
-      const r = await fetch("/api/auth/student/purchase-package", {
+      const endpoint = isUpgrade
+        ? "/api/auth/student/request-upgrade"
+        : "/api/auth/student/purchase-package";
+      const body = isUpgrade
+        ? { newPackageId: packageId }
+        : { packageId };
+      const r = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ packageId }),
+        body: JSON.stringify(body),
       });
       const res = await r.json();
       if (!r.ok) throw new Error(res.error ?? "فشل الاشتراك");
@@ -433,11 +463,36 @@ export default function PackageCheckoutPage() {
                   </div>
                 )}
 
+                {/* Upgrade Banner */}
+                {isUpgrade && priceDifference !== null && activeSubscription && (
+                  <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4 text-right">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Crown className="w-5 h-5 text-amber-600" />
+                      <span className="font-black text-amber-800 text-sm">ترقية العضوية</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm flex-wrap">
+                      <span className="px-2 py-1 rounded-full bg-slate-200 text-slate-600 text-xs font-bold">{activeSubscription.packageName}</span>
+                      <ArrowLeft className="w-4 h-4 text-amber-600 rotate-180" />
+                      <span className="px-2 py-1 rounded-full bg-amber-200 text-amber-800 text-xs font-black">{pkg.name}</span>
+                    </div>
+                    <p className="text-amber-700 text-xs mt-2">
+                      تاريخ انتهاء عضويتك الحالية يبقى دون تغيير — تدفع الفرق فقط
+                    </p>
+                    {activeSubscription.expiresAt && (
+                      <p className="text-amber-600 text-xs mt-1 flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        ينتهي في: {new Date(activeSubscription.expiresAt).toLocaleDateString("ar-SA")}
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 {/* Order summary */}
                 <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
                   <div className="px-6 py-4 border-b border-slate-100">
                     <h3 className="font-black text-[#0B2447] flex items-center gap-2">
-                      <CheckCircle className="w-5 h-5 text-[#19A7CE]" /> مراجعة طلب الاشتراك
+                      <CheckCircle className="w-5 h-5 text-[#19A7CE]" />
+                      {isUpgrade ? "مراجعة طلب الترقية" : "مراجعة طلب الاشتراك"}
                     </h3>
                   </div>
 
@@ -446,28 +501,48 @@ export default function PackageCheckoutPage() {
                       <span className="text-slate-500 text-sm">الباقة</span>
                       <span className="font-black text-[#0B2447]">{pkg.name}</span>
                     </div>
+                    {isUpgrade && activeSubscription && (
+                      <div className="flex items-center justify-between py-3 border-b border-dashed border-slate-100">
+                        <span className="text-slate-500 text-sm">الترقية من</span>
+                        <span className="font-bold text-slate-500">{activeSubscription.packageName}</span>
+                      </div>
+                    )}
                     {pkg.sessions > 0 && (
                       <div className="flex items-center justify-between py-3 border-b border-dashed border-slate-100">
                         <span className="text-slate-500 text-sm">عدد الجلسات</span>
                         <span className="font-bold text-[#0B2447]">{pkg.sessions} جلسة</span>
                       </div>
                     )}
-                    {pkg.validityDays > 0 && (
+                    {!isUpgrade && pkg.validityDays > 0 && (
                       <div className="flex items-center justify-between py-3 border-b border-dashed border-slate-100">
                         <span className="text-slate-500 text-sm">مدة الصلاحية</span>
                         <span className="font-bold text-[#0B2447]">{pkg.validityDays} يوم</span>
                       </div>
                     )}
-                    {pkg.originalPrice && (
+                    {isUpgrade && activeSubscription?.expiresAt && (
+                      <div className="flex items-center justify-between py-3 border-b border-dashed border-slate-100">
+                        <span className="text-slate-500 text-sm">تاريخ الانتهاء</span>
+                        <span className="font-bold text-[#0B2447]">{new Date(activeSubscription.expiresAt).toLocaleDateString("ar-SA")} (دون تغيير)</span>
+                      </div>
+                    )}
+                    {isUpgrade && (
+                      <div className="flex items-center justify-between py-3 border-b border-dashed border-slate-100">
+                        <span className="text-slate-500 text-sm">سعر الباقة الكاملة</span>
+                        <span className="text-slate-400 line-through text-sm">{pkg.price.toLocaleString("ar-SA")} {currencySymbol}</span>
+                      </div>
+                    )}
+                    {!isUpgrade && pkg.originalPrice && (
                       <div className="flex items-center justify-between py-3 border-b border-dashed border-slate-100">
                         <span className="text-slate-500 text-sm">السعر الأصلي</span>
                         <span className="text-slate-400 text-sm line-through">{pkg.originalPrice.toLocaleString("ar-SA")} {currencySymbol}</span>
                       </div>
                     )}
                     <div className="flex items-center justify-between pt-4 mt-1">
-                      <span className="font-black text-[#0B2447] text-base">الإجمالي</span>
+                      <span className="font-black text-[#0B2447] text-base">
+                        {isUpgrade ? "فرق الترقية المطلوب" : "الإجمالي"}
+                      </span>
                       <span className="text-2xl font-black text-[#0B2447]">
-                        {pkg.price.toLocaleString("ar-SA")} <span className="text-base text-slate-400">{currencySymbol}</span>
+                        {(isUpgrade && priceDifference !== null ? priceDifference : pkg.price).toLocaleString("ar-SA")} <span className="text-base text-slate-400">{currencySymbol}</span>
                       </span>
                     </div>
                   </div>
@@ -548,7 +623,7 @@ export default function PackageCheckoutPage() {
                   {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : (
                     <>
                       <Crown className="w-5 h-5 ml-1.5" />
-                      تأكيد الاشتراك وإرسال الطلب
+                      {isUpgrade ? "تأكيد طلب الترقية" : "تأكيد الاشتراك وإرسال الطلب"}
                       <ArrowLeft className="w-5 h-5 mr-1.5" />
                     </>
                   )}
@@ -571,9 +646,14 @@ export default function PackageCheckoutPage() {
                     <div className="w-20 h-20 rounded-full bg-white/15 border-4 border-white/20 flex items-center justify-center mx-auto mb-4 shadow-xl">
                       <CheckCircle2 className="w-10 h-10 text-white" />
                     </div>
-                    <h2 className="text-2xl font-black text-white mb-2">تم إرسال طلبك بنجاح!</h2>
+                    <h2 className="text-2xl font-black text-white mb-2">
+                      {subscriptionResult?.isUpgrade ? "تم إرسال طلب الترقية بنجاح!" : "تم إرسال طلبك بنجاح!"}
+                    </h2>
                     <p className="text-white/60 text-sm">
-                      أهلاً {student?.name?.split(" ")[0] ?? ""}، طلب اشتراكك في "{pkg.name}" قيد المراجعة
+                      أهلاً {student?.name?.split(" ")[0] ?? ""}،{" "}
+                      {subscriptionResult?.isUpgrade
+                        ? `طلب ترقيتك إلى "${pkg.name}" قيد المراجعة`
+                        : `طلب اشتراكك في "${pkg.name}" قيد المراجعة`}
                     </p>
                   </div>
                 </div>

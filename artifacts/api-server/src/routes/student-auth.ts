@@ -795,6 +795,65 @@ router.post("/auth/student/purchase-package", requireStudent, async (req, res): 
 });
 
 /* ─────────────────────────────────────────────
+   REQUEST UPGRADE
+───────────────────────────────────────────── */
+router.post("/auth/student/request-upgrade", requireStudent, async (req, res): Promise<void> => {
+  const student = (req as any).student as typeof studentsTable.$inferSelect;
+  const { newPackageId } = req.body;
+  if (!newPackageId || isNaN(parseInt(newPackageId))) {
+    res.status(400).json({ error: "معرف الباقة الجديدة غير صحيح" }); return;
+  }
+  try {
+    // Find current active subscription
+    const [current] = await db
+      .select()
+      .from(studentPackagesTable)
+      .where(and(eq(studentPackagesTable.studentId, student.id), eq(studentPackagesTable.isActive, true)))
+      .orderBy(desc(studentPackagesTable.purchasedAt))
+      .limit(1);
+    if (!current) { res.status(400).json({ error: "لا يوجد اشتراك نشط للترقية منه" }); return; }
+
+    // Fetch old and new package details
+    const [newPkg] = await db.select().from(packagesTable).where(eq(packagesTable.id, parseInt(newPackageId))).limit(1);
+    if (!newPkg) { res.status(404).json({ error: "الباقة الجديدة غير موجودة" }); return; }
+
+    const [oldPkg] = await db.select().from(packagesTable).where(eq(packagesTable.id, current.packageId)).limit(1);
+    const oldPrice = oldPkg ? parseFloat(String(oldPkg.price)) : 0;
+    const newPrice = parseFloat(String(newPkg.price));
+    const priceDifference = Math.max(0, newPrice - oldPrice);
+
+    // Create upgrade request (inactive) with same expiry as old subscription
+    const [sp] = await db.insert(studentPackagesTable).values({
+      studentId: student.id,
+      packageId: newPkg.id,
+      packageName: newPkg.name,
+      remainingSessions: newPkg.sessions,
+      totalSessions: newPkg.sessions,
+      purchasedAt: new Date(),
+      expiresAt: current.expiresAt,
+      isActive: false,
+      upgradeFromId: current.id,
+      upgradePrice: String(priceDifference),
+    } as any).returning();
+
+    res.json({
+      success: true,
+      isUpgrade: true,
+      subscriptionId: sp.id,
+      packageName: newPkg.name,
+      fromPackageName: current.packageName,
+      price: newPrice,
+      priceDifference,
+      expiresAt: current.expiresAt?.toISOString() ?? null,
+      message: "تم استلام طلب الترقية. سيتم تفعيل الترقية بعد التحقق من الدفع.",
+    });
+  } catch (err) {
+    console.error("request-upgrade error:", err);
+    res.status(500).json({ error: "فشل إتمام طلب الترقية" });
+  }
+});
+
+/* ─────────────────────────────────────────────
    MEMBER DASHBOARD: MY COURSES
 ───────────────────────────────────────────── */
 router.get("/auth/student/my-courses", requireStudent, async (req, res): Promise<void> => {

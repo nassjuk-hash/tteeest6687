@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, integer, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, integer, boolean, numeric } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -16,6 +16,8 @@ export const studentPackagesTable = pgTable("student_packages", {
   receiptUrl: text("receipt_url"),
   receiptStatus: text("receipt_status").notNull().default("none"),
   adminNotes: text("admin_notes"),
+  upgradeFromId: integer("upgrade_from_id"),
+  upgradePrice: numeric("upgrade_price", { precision: 10, scale: 2 }),
 });
 
 export const insertStudentPackageSchema = createInsertSchema(studentPackagesTable).omit({ id: true, createdAt: true });

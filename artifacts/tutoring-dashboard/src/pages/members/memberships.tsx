@@ -33,6 +33,7 @@ interface PendingMembership {
   remaining_sessions: number; total_sessions: number;
   student_name: string | null; student_email: string | null; student_phone: string | null;
   price: string | null; permissions: string[] | null;
+  upgrade_from_id: number | null; upgrade_price: string | null; from_package_name: string | null;
 }
 
 interface Student { id: number; name: string; email: string; }
@@ -397,6 +398,11 @@ export default function MembershipsPage() {
                           <div className="min-w-0">
                             <div className="font-bold text-slate-800 flex items-center gap-2 flex-wrap">
                               {p.student_name ?? `#${p.student_id}`}
+                              {p.upgrade_from_id && (
+                                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1">
+                                  ⬆ ترقية
+                                </span>
+                              )}
                               <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${statusCfg.color}`}>
                                 {statusCfg.label}
                               </span>
@@ -417,8 +423,17 @@ export default function MembershipsPage() {
                             <Calendar className="w-3 h-3" />
                             {new Date(p.purchased_at).toLocaleDateString("ar-SA")}
                           </span>
-                          {p.price && (
+                          {p.upgrade_from_id && p.upgrade_price ? (
+                            <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                              فرق الترقية: {parseFloat(p.upgrade_price).toLocaleString()} $
+                            </span>
+                          ) : p.price ? (
                             <span className="text-xs font-bold text-slate-600">{parseFloat(p.price).toLocaleString()} $</span>
+                          ) : null}
+                          {p.upgrade_from_id && p.from_package_name && (
+                            <span className="text-[10px] text-slate-400 mt-0.5">
+                              من: {p.from_package_name} ← {p.package_name}
+                            </span>
                           )}
                         </div>
                       </div>

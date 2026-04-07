@@ -378,19 +378,6 @@ export default function AnnualReportPage() {
           ))}
         </div>
 
-        {/* Partners */}
-        <div className="text-center py-10 border-t border-slate-100">
-          <p className="text-slate-400 text-xs mb-6 font-medium">يُقدَّم التقرير بدعم من</p>
-          <div className="flex items-center justify-center gap-10 flex-wrap">
-            {["هيئة الصحة الكويتية", "الجمعية الطبية العربية", "اتحاد التأمين الطبي الخليجي"].map(p => (
-              <span key={p} className="text-slate-400 text-sm font-semibold">{p}</span>
-            ))}
-          </div>
-          <div className="mt-8 flex items-center justify-center gap-2 text-slate-300 text-xs">
-            <Globe className="w-3.5 h-3.5" />
-            <span>WACML · West Asia Center for Medical Liability · 2026 جميع الحقوق محفوظة</span>
-          </div>
-        </div>
       </div>
 
       <Footer />

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { AdminLayout } from "@/components/layout/AdminLayout";
+import { MaintenanceScreen } from "@/components/MaintenanceScreen";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useGetFinanceSummary, useListTransactions,
@@ -214,7 +215,8 @@ export default function Finance() {
 
   return (
     <AdminLayout>
-      <div className="space-y-5 pb-6">
+      <MaintenanceScreen />
+      {false && <div className="space-y-5 pb-6">
 
         {/* ── Banner ── */}
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-bl from-slate-900 via-emerald-950 to-slate-900 p-6 text-white shadow-2xl">
@@ -678,7 +680,7 @@ export default function Finance() {
           </TabsContent>
         </Tabs>
 
-      </div>
+      </div>}
     </AdminLayout>
   );
 }

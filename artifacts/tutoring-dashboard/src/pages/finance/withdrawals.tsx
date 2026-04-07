@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { AdminLayout } from "@/components/layout/AdminLayout";
+import { MaintenanceScreen } from "@/components/MaintenanceScreen";
 import {
   useListWithdrawals,
   useUpdateWithdrawalStatus,
@@ -251,7 +252,8 @@ export default function Withdrawals() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6 pb-4" dir="rtl">
+      <MaintenanceScreen />
+      {false && <div className="space-y-6 pb-4" dir="rtl">
 
         {/* ── Hero Banner ── */}
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-bl from-slate-900 via-emerald-950 to-slate-900 p-6 text-white shadow-2xl">
@@ -558,7 +560,7 @@ export default function Withdrawals() {
             </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </Dialog>}
     </AdminLayout>
   );
 }

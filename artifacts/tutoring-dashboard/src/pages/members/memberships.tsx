@@ -181,12 +181,15 @@ export default function MembershipsPage() {
   const fetchAll = async () => {
     setLoading(true);
     try {
+      const opts: RequestInit = { cache: "no-store" };
       const [mRes, sRes, pRes] = await Promise.all([
-        fetch(`${BASE}/member-memberships`),
-        fetch(`${BASE}/students?limit=500`),
-        fetch(`${BASE}/packages`),
+        fetch(`${BASE}/member-memberships`, opts),
+        fetch(`${BASE}/students?limit=500`, opts),
+        fetch(`${BASE}/packages`, opts),
       ]);
-      const [mData, sData, pData] = await Promise.all([mRes.json(), sRes.json(), pRes.json()]);
+      const mData = mRes.ok ? await mRes.json() : [];
+      const sData = sRes.ok ? await sRes.json() : {};
+      const pData = pRes.ok ? await pRes.json() : [];
       setMemberships(Array.isArray(mData) ? mData : []);
       const studentsArr = Array.isArray(sData) ? sData : (sData?.students ?? []);
       setStudents(studentsArr);
@@ -199,8 +202,8 @@ export default function MembershipsPage() {
   const fetchPending = async () => {
     setPendingLoading(true);
     try {
-      const r = await fetch(`${BASE}/members/pending-memberships`);
-      const d = await r.json();
+      const r = await fetch(`${BASE}/members/pending-memberships`, { cache: "no-store" });
+      const d = r.ok ? await r.json() : [];
       setPending(Array.isArray(d) ? d : []);
     } catch { toast({ title: "خطأ في تحميل الطلبات", variant: "destructive" }); }
     finally { setPendingLoading(false); }
@@ -209,8 +212,8 @@ export default function MembershipsPage() {
   useEffect(() => { fetchAll(); fetchPending(); }, []);
 
   const refresh = async () => {
-    const r = await fetch(`${BASE}/member-memberships`);
-    const d = await r.json();
+    const r = await fetch(`${BASE}/member-memberships`, { cache: "no-store" });
+    const d = r.ok ? await r.json() : [];
     setMemberships(Array.isArray(d) ? d : []);
   };
 

@@ -103,7 +103,13 @@ export default function LibraryPage() {
     try {
       const r = await fetch(`${BASE}/research-library`);
       const d = await r.json();
-      setItems(Array.isArray(d) ? d : []);
+      const parsed = (Array.isArray(d) ? d : []).map((item: any) => ({
+        ...item,
+        tags: Array.isArray(item.tags)
+          ? item.tags
+          : (() => { try { return JSON.parse(item.tags || "[]"); } catch { return []; } })(),
+      }));
+      setItems(parsed);
     } catch { toast({ title: "خطأ في تحميل البيانات", variant: "destructive" }); }
     finally { setLoading(false); }
   };

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "wouter";
 import { AdminLayout } from "@/components/layout/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,7 @@ import {
 import {
   Plus, Trash2, Package, Loader2, Search, Shield, Calendar,
   CheckCircle, Clock, XCircle, Eye, RefreshCw, FileCheck,
-  User, Building2, Mail,
+  User, Mail, ExternalLink, Receipt,
 } from "lucide-react";
 
 interface Membership {
@@ -24,6 +25,8 @@ interface Membership {
   packageId: number; packageName: string; permissions: string[];
   remainingSessions: number; totalSessions: number;
   purchasedAt: string; expiresAt: string | null; isActive: boolean;
+  receiptUrl: string | null; receiptStatus: string;
+  upgradeFromId: number | null; upgradePrice: string | null;
 }
 
 interface PendingMembership {
@@ -293,6 +296,7 @@ export default function MembershipsPage() {
                       <th className="text-right px-4 py-3 font-semibold text-slate-600">الصلاحيات</th>
                       <th className="text-right px-4 py-3 font-semibold text-slate-600">الجلسات</th>
                       <th className="text-right px-4 py-3 font-semibold text-slate-600">الانتهاء</th>
+                      <th className="text-right px-4 py-3 font-semibold text-slate-600">الإيصال</th>
                       <th className="px-4 py-3"></th>
                     </tr>
                   </thead>
@@ -303,11 +307,15 @@ export default function MembershipsPage() {
                         <tr key={m.id} className={`border-b border-slate-50 hover:bg-slate-50/50 transition-colors ${expired ? "opacity-60" : ""}`}>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-2">
-                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0B2447] to-[#19A7CE] flex items-center justify-center text-white font-bold text-xs">
+                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0B2447] to-[#19A7CE] flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
                                 {(m.studentName ?? "؟").charAt(0)}
                               </div>
                               <div>
-                                <div className="font-medium text-slate-800">{m.studentName ?? `#${m.studentId}`}</div>
+                                <Link href={`/students/${m.studentId}`}
+                                  className="font-medium text-[#0B2447] hover:text-[#19A7CE] flex items-center gap-1 transition-colors">
+                                  {m.studentName ?? `#${m.studentId}`}
+                                  <ExternalLink className="w-3 h-3 opacity-40" />
+                                </Link>
                                 <div className="text-xs text-slate-400">{m.studentEmail ?? ""}</div>
                               </div>
                             </div>
@@ -346,6 +354,18 @@ export default function MembershipsPage() {
                               </span>
                             ) : (
                               <span className="text-xs text-slate-400">غير محدد</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            {m.receiptUrl ? (
+                              <button
+                                onClick={() => setReceiptPreview(m.receiptUrl)}
+                                className="flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 transition-colors border border-blue-200">
+                                <Receipt className="w-3 h-3" />
+                                عرض
+                              </button>
+                            ) : (
+                              <span className="text-xs text-slate-300">—</span>
                             )}
                           </td>
                           <td className="px-4 py-3">

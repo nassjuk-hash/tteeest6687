@@ -35,6 +35,7 @@ import {
   Wifi,
   Scale,
   FileText,
+  Receipt,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSettings } from "@/contexts/SettingsContext";
@@ -82,6 +83,7 @@ const financeSubNav = [
 const membersSubNav = [
   { name: "الأعضاء",          href: "/members",              icon: Users },
   { name: "عضويات الأعضاء",   href: "/members/memberships",  icon: Package },
+  { name: "مدفوعات العضويات", href: "/members/payments",     icon: Receipt },
   { name: "تخصيص الأدوار",    href: "/roles",                icon: Shield },
 ];
 

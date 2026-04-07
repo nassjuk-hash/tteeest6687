@@ -376,6 +376,10 @@ router.get("/member-memberships", async (req, res): Promise<void> => {
     purchasedAt: r.sp.purchasedAt.toISOString(),
     expiresAt: r.sp.expiresAt?.toISOString() ?? null,
     isActive: r.sp.isActive,
+    receiptUrl: (r.sp as any).receiptUrl ?? null,
+    receiptStatus: (r.sp as any).receiptStatus ?? "none",
+    upgradeFromId: (r.sp as any).upgradeFromId ?? null,
+    upgradePrice: (r.sp as any).upgradePrice ?? null,
   })));
 });
 

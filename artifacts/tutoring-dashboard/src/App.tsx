@@ -37,6 +37,8 @@ import EnrollmentsPage from "@/pages/courses/enrollments";
 import CourseWizard from "@/pages/courses/wizard";
 import ZoomSettingsPage from "@/pages/zoom-settings";
 import MembershipsPage from "@/pages/members/memberships";
+import MemberPayments from "@/pages/members/payments";
+import MemberDetail from "@/pages/members/[id]";
 import InsurancePage from "@/pages/insurance/index";
 import LibraryPage from "@/pages/library/index";
 import { SettingsProvider } from "@/contexts/SettingsContext";
@@ -93,6 +95,8 @@ function Router() {
       <Route path="/trial-bookings">{() => <ProtectedRoute component={TrialBookings} />}</Route>
       <Route path="/curricula">{() => <ProtectedRoute component={Curricula} />}</Route>
       <Route path="/members">{() => <ProtectedRoute component={Members} />}</Route>
+      <Route path="/members/payments">{() => <ProtectedRoute component={MemberPayments} />}</Route>
+      <Route path="/members/:id">{() => <ProtectedRoute component={MemberDetail} />}</Route>
       <Route path="/roles">{() => <ProtectedRoute component={Roles} />}</Route>
       <Route path="/educational-system">{() => <ProtectedRoute component={EducationalSystem} />}</Route>
       <Route path="/crm">{() => <ProtectedRoute component={CrmPage} />}</Route>

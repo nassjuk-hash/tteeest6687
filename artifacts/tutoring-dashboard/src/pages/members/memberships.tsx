@@ -67,6 +67,73 @@ const RECEIPT_STATUS: Record<string, { label: string; color: string }> = {
 
 type TabType = "active" | "pending";
 
+/* ── Receipt Preview Modal ───────────────────────────────────────── */
+function ReceiptModal({ url, onClose }: { url: string; onClose: () => void }) {
+  const [imgError, setImgError] = useState(false);
+  const isPdf = url.toLowerCase().includes(".pdf");
+  const isImage = !isPdf && /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(url);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
+      onClick={onClose}>
+      <div className="max-w-2xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b bg-slate-50">
+          <span className="font-bold text-[#0B2447] flex items-center gap-2 text-sm">
+            <FileCheck className="w-4 h-4 text-[#19A7CE]" /> معاينة الإيصال
+          </span>
+          <div className="flex items-center gap-2">
+            <a href={url} target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B2447] text-white text-xs font-semibold hover:bg-[#19A7CE] transition-colors">
+              <Eye className="w-3.5 h-3.5" /> فتح في تبويب
+            </a>
+            <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+              <XCircle className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="p-4 flex items-center justify-center bg-slate-100 min-h-72">
+          {isPdf ? (
+            <iframe
+              src={url}
+              className="w-full rounded-lg border bg-white"
+              style={{ height: "60vh" }}
+              title="إيصال PDF"
+            />
+          ) : isImage && !imgError ? (
+            <img
+              src={url}
+              alt="إيصال التحويل"
+              className="max-w-full rounded-lg object-contain shadow-md"
+              style={{ maxHeight: "60vh" }}
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <div className="text-center py-10">
+              <FileCheck className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+              <p className="text-slate-500 text-sm mb-5">
+                {imgError ? "تعذّر تحميل الصورة" : "ملف مرفق"}
+              </p>
+              <a href={url} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B2447] text-white text-sm font-bold hover:bg-[#19A7CE] transition-colors">
+                <Eye className="w-4 h-4" /> فتح الملف
+              </a>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-5 py-3 border-t bg-slate-50 flex items-center justify-between">
+          <span className="text-xs text-slate-400 truncate max-w-xs" title={url}>{url.split("/").pop()}</span>
+          <button onClick={onClose} className="text-xs text-slate-500 hover:text-slate-700 font-medium">إغلاق</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function MembershipsPage() {
   const { toast } = useToast();
 
@@ -618,31 +685,7 @@ export default function MembershipsPage() {
 
         {/* ── Receipt Preview Modal ─────────────────────────── */}
         {receiptPreview && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
-            onClick={() => setReceiptPreview(null)}>
-            <div className="max-w-2xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between p-4 border-b">
-                <span className="font-black text-slate-800 flex items-center gap-2">
-                  <FileCheck className="w-5 h-5 text-[#19A7CE]" /> إيصال التحويل
-                </span>
-                <button onClick={() => setReceiptPreview(null)} className="text-slate-400 hover:text-slate-600">✕</button>
-              </div>
-              <div className="p-4 flex items-center justify-center min-h-64">
-                {receiptPreview.match(/\.(jpg|jpeg|png|webp)$/i) ? (
-                  <img src={receiptPreview} alt="إيصال التحويل" className="max-w-full max-h-[60vh] rounded-lg object-contain" />
-                ) : (
-                  <div className="text-center">
-                    <FileCheck className="w-16 h-16 text-slate-300 mx-auto mb-3" />
-                    <p className="text-slate-500 text-sm mb-4">ملف PDF أو مستند</p>
-                    <a href={receiptPreview} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0B2447] text-white text-sm font-bold">
-                      فتح الملف
-                    </a>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+          <ReceiptModal url={receiptPreview} onClose={() => setReceiptPreview(null)} />
         )}
 
         {/* ── Delete Confirm ─────────────────────────────────── */}

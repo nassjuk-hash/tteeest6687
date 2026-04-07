@@ -4,8 +4,8 @@ import { AdminLayout } from "@/components/layout/AdminLayout";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowRight, User, Mail, Phone, Calendar, Package, Receipt,
-  CheckCircle, Clock, XCircle, ExternalLink, Loader2, BadgeCheck,
-  ArrowUpCircle,
+  CheckCircle, Clock, XCircle, ExternalLink, Loader2,
+  ArrowUpCircle, Eye,
 } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL ?? "";
@@ -43,6 +43,53 @@ const RECEIPT_STATUS: Record<string, { label: string; color: string }> = {
 function isExpired(expiresAt: string | null) {
   if (!expiresAt) return false;
   return new Date(expiresAt) < new Date();
+}
+
+function ReceiptModal({ url, onClose }: { url: string; onClose: () => void }) {
+  const [imgError, setImgError] = useState(false);
+  const isPdf = url.toLowerCase().includes(".pdf");
+  const isImage = !isPdf && /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(url);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75" onClick={onClose}>
+      <div className="max-w-2xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-5 py-4 border-b bg-slate-50">
+          <span className="font-bold text-[#0B2447] flex items-center gap-2 text-sm">
+            <Receipt className="w-4 h-4 text-[#19A7CE]" /> معاينة الإيصال
+          </span>
+          <div className="flex items-center gap-2">
+            <a href={url} target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B2447] text-white text-xs font-semibold hover:bg-[#19A7CE] transition-colors">
+              <Eye className="w-3.5 h-3.5" /> فتح في تبويب
+            </a>
+            <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+              <XCircle className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+        <div className="p-4 flex items-center justify-center bg-slate-100 min-h-72">
+          {isPdf ? (
+            <iframe src={url} className="w-full rounded-lg border bg-white" style={{ height: "60vh" }} title="إيصال PDF" />
+          ) : isImage && !imgError ? (
+            <img src={url} alt="إيصال" className="max-w-full rounded-lg object-contain shadow-md" style={{ maxHeight: "60vh" }} onError={() => setImgError(true)} />
+          ) : (
+            <div className="text-center py-10">
+              <Receipt className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+              <p className="text-slate-500 text-sm mb-5">{imgError ? "تعذّر تحميل الصورة" : "ملف مرفق"}</p>
+              <a href={url} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B2447] text-white text-sm font-bold hover:bg-[#19A7CE] transition-colors">
+                <Eye className="w-4 h-4" /> فتح الملف
+              </a>
+            </div>
+          )}
+        </div>
+        <div className="px-5 py-3 border-t bg-slate-50 flex items-center justify-between">
+          <span className="text-xs text-slate-400 truncate max-w-xs">{url.split("/").pop()}</span>
+          <button onClick={onClose} className="text-xs text-slate-500 hover:text-slate-700 font-medium">إغلاق</button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function MemberDetail() {
@@ -249,31 +296,8 @@ export default function MemberDetail() {
         </div>
       </div>
 
-      {/* receipt preview modal */}
       {receiptPreview && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
-          onClick={() => setReceiptPreview(null)}>
-          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 relative"
-            onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-[#0B2447] flex items-center gap-2">
-                <Receipt className="w-4 h-4" /> إيصال التحويل
-              </h3>
-              <button onClick={() => setReceiptPreview(null)} className="text-slate-400 hover:text-slate-600">✕</button>
-            </div>
-            {receiptPreview.match(/\.(jpg|jpeg|png|webp)$/i) ? (
-              <img src={receiptPreview} alt="إيصال" className="max-w-full max-h-[60vh] rounded-lg object-contain mx-auto block" />
-            ) : (
-              <div className="text-center py-6">
-                <Receipt className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-                <a href={receiptPreview} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0B2447] text-white text-sm font-semibold hover:bg-[#19A7CE] transition-colors">
-                  <ExternalLink className="w-4 h-4" /> فتح الملف
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
+        <ReceiptModal url={receiptPreview} onClose={() => setReceiptPreview(null)} />
       )}
     </AdminLayout>
   );

@@ -34,6 +34,7 @@ import {
   Building2,
   Wifi,
   Scale,
+  FileText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSettings } from "@/contexts/SettingsContext";
@@ -58,6 +59,7 @@ const navigation = [
   { name: "خطط العضوية",             href: "/packages",       icon: Package,         badge: null },
   { name: "التقارير",                href: "/reports",        icon: BarChart3,       badge: null },
   { name: "تحليلات المطالبات",       href: "/reports/claims", icon: Scale,           badge: null },
+  { name: "التقرير السنوي",          href: "/reports/annual", icon: FileText,        badge: null },
   { name: "التقييمات",               href: "/reviews",        icon: Star,            badge: null },
   { name: "الرسائل",                 href: "/messages",       icon: MessageSquare,   badge: "messages" },
   { name: "الإشعارات",               href: "/notifications",  icon: Bell,            badge: "notifications" },

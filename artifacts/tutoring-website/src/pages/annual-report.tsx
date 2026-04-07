@@ -5,7 +5,7 @@ import {
   FileText, BarChart3, TrendingUp, Shield, Scale, AlertTriangle,
   CheckCircle, Download, ChevronDown, ChevronUp, Building2,
   Users, ArrowLeft, Stethoscope, Activity, Target, Globe,
-  BookOpen, Lock,
+  BookOpen, Lock, Loader2, X, Mail,
 } from "lucide-react";
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -79,8 +79,14 @@ function ChartTooltip({ active, payload, label }: any) {
 /* ══════════════════════════════════════════════════════════════
    Main Page
 ══════════════════════════════════════════════════════════════ */
+const API_BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") + "/api";
+
 export default function AnnualReportPage() {
   const [accessRequested, setAccessRequested] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [formLoading, setFormLoading] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [form, setForm] = useState({ full_name: "", email: "", organization: "", message: "" });
 
   return (
     <div className="min-h-screen bg-white" dir="rtl">
@@ -131,13 +137,20 @@ export default function AnnualReportPage() {
 
           {/* CTA + lock */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <button
-              onClick={() => setAccessRequested(true)}
-              className="flex items-center gap-2 px-8 py-4 rounded-2xl font-black text-[#0B2447] bg-white hover:bg-white/90 transition-all shadow-xl text-base"
-            >
-              <Download className="w-5 h-5" />
-              {accessRequested ? "تم إرسال الطلب ✓" : "طلب الوصول للتقرير الكامل"}
-            </button>
+            {accessRequested ? (
+              <div className="flex items-center gap-2 px-8 py-4 rounded-2xl font-black bg-emerald-500/90 text-white shadow-xl text-base">
+                <CheckCircle className="w-5 h-5" />
+                تم إرسال طلبك بنجاح ✓
+              </div>
+            ) : (
+              <button
+                onClick={() => setShowForm(true)}
+                className="flex items-center gap-2 px-8 py-4 rounded-2xl font-black text-[#0B2447] bg-white hover:bg-white/90 transition-all shadow-xl text-base"
+              >
+                <Download className="w-5 h-5" />
+                طلب الوصول للتقرير الكامل
+              </button>
+            )}
             <a href="/packages"
               className="flex items-center gap-2 px-6 py-4 rounded-2xl font-bold text-white/70 hover:text-white transition-all border border-white/20 text-sm">
               <Shield className="w-4 h-4" />
@@ -145,7 +158,7 @@ export default function AnnualReportPage() {
             </a>
           </div>
           {accessRequested && (
-            <p className="mt-4 text-white/50 text-xs">سيتواصل معك فريقنا خلال ٢٤ ساعة عمل.</p>
+            <p className="mt-4 text-white/50 text-xs">سيتواصل معك فريق WACML خلال ٢٤ ساعة عمل.</p>
           )}
         </div>
       </div>
@@ -381,6 +394,97 @@ export default function AnnualReportPage() {
       </div>
 
       <Footer />
+
+      {/* ── Access Request Modal ─────────────────────────────── */}
+      {showForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" dir="rtl"
+          style={{ background: "rgba(4,12,30,0.7)", backdropFilter: "blur(6px)" }}>
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md">
+            {/* Header */}
+            <div className="flex items-center justify-between p-6 border-b border-slate-100">
+              <div>
+                <h2 className="font-black text-[#0B2447] text-lg">طلب الوصول للتقرير الكامل</h2>
+                <p className="text-slate-400 text-xs mt-0.5">سنتواصل معك خلال ٢٤ ساعة عمل</p>
+              </div>
+              <button onClick={() => { setShowForm(false); setFormError(""); }}
+                className="p-2 rounded-xl hover:bg-slate-50 text-slate-400 transition-colors">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Form */}
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">الاسم الكامل *</label>
+                <input value={form.full_name} onChange={e => setForm(p => ({ ...p, full_name: e.target.value }))}
+                  placeholder="د. محمد الأحمد"
+                  className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-300 focus:outline-none focus:border-[#19A7CE] focus:ring-2 focus:ring-[#19A7CE]/10 transition-all" />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">البريد الإلكتروني *</label>
+                <input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
+                  placeholder="doctor@hospital.com"
+                  className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-300 focus:outline-none focus:border-[#19A7CE] focus:ring-2 focus:ring-[#19A7CE]/10 transition-all" />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">الجهة أو المستشفى</label>
+                <input value={form.organization} onChange={e => setForm(p => ({ ...p, organization: e.target.value }))}
+                  placeholder="مستشفى الأمل التخصصي"
+                  className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-300 focus:outline-none focus:border-[#19A7CE] focus:ring-2 focus:ring-[#19A7CE]/10 transition-all" />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">سبب الطلب (اختياري)</label>
+                <textarea value={form.message} onChange={e => setForm(p => ({ ...p, message: e.target.value }))}
+                  placeholder="أرغب في الاطلاع على بيانات..."
+                  rows={2}
+                  className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-300 focus:outline-none focus:border-[#19A7CE] focus:ring-2 focus:ring-[#19A7CE]/10 transition-all resize-none" />
+              </div>
+
+              {formError && (
+                <p className="text-red-500 text-xs bg-red-50 rounded-lg px-3 py-2">{formError}</p>
+              )}
+
+              <button
+                onClick={async () => {
+                  if (!form.full_name.trim() || !form.email.trim()) {
+                    setFormError("الاسم والبريد الإلكتروني مطلوبان.");
+                    return;
+                  }
+                  setFormLoading(true);
+                  setFormError("");
+                  try {
+                    const r = await fetch(`/api/public/annual-report/request`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(form),
+                    });
+                    const d = await r.json();
+                    if (!r.ok) throw new Error(d.error ?? "خطأ");
+                    setAccessRequested(true);
+                    setShowForm(false);
+                  } catch (err: any) {
+                    setFormError(err.message || "حدث خطأ، حاول مرة أخرى.");
+                  } finally {
+                    setFormLoading(false);
+                  }
+                }}
+                disabled={formLoading}
+                className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl font-black text-white transition-all disabled:opacity-60"
+                style={{ background: `linear-gradient(135deg,${NAVY},${TEAL})` }}>
+                {formLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Mail className="w-5 h-5" />}
+                {formLoading ? "جارٍ الإرسال..." : "إرسال الطلب"}
+              </button>
+
+              <p className="text-center text-slate-300 text-[11px]">
+                لن نشارك بياناتك مع أي طرف ثالث
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

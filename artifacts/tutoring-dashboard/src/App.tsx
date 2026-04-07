@@ -18,6 +18,7 @@ import Finance from "@/pages/finance";
 import Withdrawals from "@/pages/finance/withdrawals";
 import Reports from "@/pages/reports";
 import ClaimsAnalytics from "@/pages/reports/claims";
+import AnnualReportAdmin from "@/pages/reports/annual-report";
 import Reviews from "@/pages/reviews";
 import Messages from "@/pages/messages";
 import Notifications from "@/pages/notifications";
@@ -82,6 +83,7 @@ function Router() {
       <Route path="/finance/withdrawals">{() => <ProtectedRoute component={Withdrawals} />}</Route>
       <Route path="/finance">{() => <ProtectedRoute component={Finance} />}</Route>
       <Route path="/reports/claims">{() => <ProtectedRoute component={ClaimsAnalytics} />}</Route>
+      <Route path="/reports/annual">{() => <ProtectedRoute component={AnnualReportAdmin} />}</Route>
       <Route path="/reports">{() => <ProtectedRoute component={Reports} />}</Route>
       <Route path="/reviews">{() => <ProtectedRoute component={Reviews} />}</Route>
       <Route path="/messages">{() => <ProtectedRoute component={Messages} />}</Route>

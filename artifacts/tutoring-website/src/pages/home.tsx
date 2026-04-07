@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
 import {
-  Search, Users, Star, ChevronLeft, ChevronRight, CheckCircle,
+  Users, Star, ChevronLeft, ChevronRight, CheckCircle,
   Shield, Clock, Award, HeartPulse, BookOpen, Quote, ArrowLeft,
   GraduationCap, CalendarCheck, UserPlus, Microscope, Brain,
   Stethoscope, Activity, BarChart3, FileText, Globe, Zap,
@@ -304,19 +304,9 @@ function AnimatedCount({ target, suffix = "" }: { target: number; suffix?: strin
 /* ── Main Home Page ─────────────────────────────────────────────────────── */
 export default function HomePage() {
   const [, setLocation] = useLocation();
-  const [searchQuery, setSearchQuery] = useState("");
   const { data: stats } = useGetPublicStats();
   const { data: topTutors } = useGetTopTutors({ limit: 6 });
   const [activeSpecialty, setActiveSpecialty] = useState<string | null>(null);
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      setLocation(`/tutors?search=${encodeURIComponent(searchQuery.trim())}`);
-    } else {
-      setLocation("/tutors");
-    }
-  };
 
   const tutors = (topTutors as any)?.tutors ?? (topTutors as any)?.data ?? [];
 
@@ -388,29 +378,6 @@ export default function HomePage() {
                   </p>
                 </div>
               </div>
-
-              {/* Search */}
-              <form onSubmit={handleSearch} className="flex gap-3 mb-10 max-w-lg">
-                <button
-                  type="submit"
-                  className="flex items-center gap-2 px-6 py-3.5 rounded-xl font-bold text-white transition-all hover:opacity-90 active:scale-[.98] whitespace-nowrap"
-                  style={{ background: "linear-gradient(135deg, #19A7CE, #0B2447)" }}
-                >
-                  <Search className="w-4 h-4" />
-                  بحث
-                </button>
-                <div className="relative flex-1">
-                  <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
-                    placeholder="ابحث عن تخصص أو برنامج..."
-                    className="w-full h-full pr-10 pl-4 rounded-xl text-white placeholder-white/35 outline-none text-sm"
-                    style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)" }}
-                  />
-                </div>
-              </form>
 
               {/* CTA Buttons */}
               <div className="flex flex-wrap gap-3 mb-12">

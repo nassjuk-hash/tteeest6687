@@ -31,6 +31,7 @@ const NAV_LINKS = [
   { label: "الرئيسية", href: "/" },
   { label: "الكورسات", href: "/courses" },
   { label: "العضويات", href: "/packages" },
+  { label: "مكتبة الأبحاث", href: "/library" },
   { label: "شركات التأمين", href: "/insurance" },
   { label: "تواصل بنا", href: "/contact" },
 ];

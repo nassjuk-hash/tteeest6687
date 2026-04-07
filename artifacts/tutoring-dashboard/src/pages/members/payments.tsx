@@ -5,9 +5,19 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Receipt, Search, Loader2, CheckCircle, Clock, XCircle,
   ArrowUpCircle, ExternalLink, RefreshCw, Filter, Eye,
+  CheckCheck, Ban, CalendarDays,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel,
+  AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const API = import.meta.env.VITE_API_URL ?? "";
 
@@ -103,10 +113,20 @@ export default function MemberPayments() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
 
+  /* ── action states ── */
+  const [actionId, setActionId] = useState<number | null>(null);
+  const [actionType, setActionType] = useState<"approve" | "reject" | null>(null);
+  const [actionSaving, setActionSaving] = useState(false);
+
+  /* ── expiry dialog ── */
+  const [expiryTarget, setExpiryTarget] = useState<Payment | null>(null);
+  const [newExpiry, setNewExpiry] = useState("");
+  const [expirySaving, setExpirySaving] = useState(false);
+
   const fetchPayments = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/api/member-memberships`);
+      const res = await fetch(`${API}/api/member-memberships`, { cache: "no-store" });
       if (res.ok) setPayments(await res.json());
     } catch {
       toast({ title: "خطأ", description: "تعذّر تحميل المدفوعات", variant: "destructive" });
@@ -115,6 +135,56 @@ export default function MemberPayments() {
   };
 
   useEffect(() => { fetchPayments(); }, []);
+
+  const patch = async (id: number, body: Record<string, unknown>) => {
+    const res = await fetch(`${API}/api/member-memberships/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error("فشل التحديث");
+  };
+
+  /* ── approve / reject ── */
+  const handleAction = async () => {
+    if (!actionId || !actionType) return;
+    setActionSaving(true);
+    try {
+      if (actionType === "approve") {
+        await patch(actionId, { receiptStatus: "approved" });
+        toast({ title: "✅ تم القبول", description: "تمت الموافقة على الإيصال وتفعيل العضوية" });
+      } else {
+        await patch(actionId, { receiptStatus: "rejected", isActive: false });
+        toast({ title: "🚫 تم الرفض", description: "تم رفض الإيصال وتعطيل العضوية" });
+      }
+      await fetchPayments();
+    } catch {
+      toast({ title: "خطأ", variant: "destructive" });
+    }
+    setActionSaving(false);
+    setActionId(null);
+    setActionType(null);
+  };
+
+  /* ── change expiry ── */
+  const openExpiryDialog = (p: Payment) => {
+    setExpiryTarget(p);
+    setNewExpiry(p.expiresAt ? p.expiresAt.split("T")[0] : "");
+  };
+
+  const handleSaveExpiry = async () => {
+    if (!expiryTarget) return;
+    setExpirySaving(true);
+    try {
+      await patch(expiryTarget.id, { expiresAt: newExpiry ? new Date(newExpiry).toISOString() : null });
+      toast({ title: "✅ تم تحديث التاريخ" });
+      await fetchPayments();
+      setExpiryTarget(null);
+    } catch {
+      toast({ title: "خطأ", variant: "destructive" });
+    }
+    setExpirySaving(false);
+  };
 
   const filtered = payments.filter(p => {
     const q = search.toLowerCase();
@@ -126,7 +196,6 @@ export default function MemberPayments() {
     return matchSearch && matchStatus;
   });
 
-  // stats
   const total = payments.length;
   const pending = payments.filter(p => p.receiptStatus === "pending_review").length;
   const approved = payments.filter(p => p.receiptStatus === "approved").length;
@@ -206,101 +275,138 @@ export default function MemberPayments() {
               <p>لا توجد نتائج</p>
             </div>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="bg-slate-50 border-b border-slate-100">
-                <tr>
-                  <th className="text-right px-5 py-3 font-semibold text-slate-600">#</th>
-                  <th className="text-right px-5 py-3 font-semibold text-slate-600">العضو</th>
-                  <th className="text-right px-5 py-3 font-semibold text-slate-600">الباقة</th>
-                  <th className="text-right px-5 py-3 font-semibold text-slate-600">تاريخ الاشتراك</th>
-                  <th className="text-right px-5 py-3 font-semibold text-slate-600">الانتهاء</th>
-                  <th className="text-right px-5 py-3 font-semibold text-slate-600">حالة الإيصال</th>
-                  <th className="text-right px-5 py-3 font-semibold text-slate-600">الاشتراك</th>
-                  <th className="px-5 py-3"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(p => {
-                  const expired = isExpired(p.expiresAt);
-                  const rs = RECEIPT_STATUS[p.receiptStatus] ?? RECEIPT_STATUS.none;
-                  return (
-                    <tr key={p.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
-                      <td className="px-5 py-3 text-slate-400 text-xs">#{p.id}</td>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0B2447] to-[#19A7CE] flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
-                            {(p.studentName ?? "؟").charAt(0)}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 border-b border-slate-100">
+                  <tr>
+                    <th className="text-right px-4 py-3 font-semibold text-slate-600 whitespace-nowrap">#</th>
+                    <th className="text-right px-4 py-3 font-semibold text-slate-600 whitespace-nowrap">العضو</th>
+                    <th className="text-right px-4 py-3 font-semibold text-slate-600 whitespace-nowrap">الباقة</th>
+                    <th className="text-right px-4 py-3 font-semibold text-slate-600 whitespace-nowrap">الاشتراك</th>
+                    <th className="text-right px-4 py-3 font-semibold text-slate-600 whitespace-nowrap">الانتهاء</th>
+                    <th className="text-right px-4 py-3 font-semibold text-slate-600 whitespace-nowrap">حالة الإيصال</th>
+                    <th className="text-right px-4 py-3 font-semibold text-slate-600 whitespace-nowrap">الحالة</th>
+                    <th className="text-right px-4 py-3 font-semibold text-slate-600 whitespace-nowrap">الإجراءات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map(p => {
+                    const expired = isExpired(p.expiresAt);
+                    const rs = RECEIPT_STATUS[p.receiptStatus] ?? RECEIPT_STATUS.none;
+                    return (
+                      <tr key={p.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+                        <td className="px-4 py-3 text-slate-400 text-xs">#{p.id}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0B2447] to-[#19A7CE] flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                              {(p.studentName ?? "؟").charAt(0)}
+                            </div>
+                            <div>
+                              <Link href={`/members/${p.studentId}`}
+                                className="font-medium text-[#0B2447] hover:text-[#19A7CE] flex items-center gap-1 transition-colors">
+                                {p.studentName ?? `#${p.studentId}`}
+                                <ExternalLink className="w-3 h-3 opacity-40" />
+                              </Link>
+                              <div className="text-[10px] text-slate-400">{p.studentEmail}</div>
+                            </div>
                           </div>
-                          <div>
-                            <Link href={`/members/${p.studentId}`}
-                              className="font-medium text-[#0B2447] hover:text-[#19A7CE] flex items-center gap-1 transition-colors">
-                              {p.studentName ?? `#${p.studentId}`}
-                              <ExternalLink className="w-3 h-3 opacity-40" />
-                            </Link>
-                            <div className="text-[10px] text-slate-400">{p.studentEmail}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-medium text-slate-700 whitespace-nowrap">{p.packageName}</span>
+                            {p.upgradeFromId && (
+                              <span className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700 text-[10px] font-bold whitespace-nowrap">
+                                <ArrowUpCircle className="w-2.5 h-2.5" /> ترقية
+                              </span>
+                            )}
                           </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-medium text-slate-700">{p.packageName}</span>
-                          {p.upgradeFromId && (
-                            <span className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700 text-[10px] font-bold">
-                              <ArrowUpCircle className="w-2.5 h-2.5" /> ترقية
+                          {p.upgradePrice && (
+                            <div className="text-[10px] text-slate-400">فرق: {p.upgradePrice} ر.س</div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
+                          {new Date(p.purchasedAt).toLocaleDateString("ar-SA")}
+                        </td>
+                        <td className="px-4 py-3 text-xs whitespace-nowrap">
+                          {p.expiresAt ? (
+                            <span className={expired ? "text-red-500 font-semibold" : "text-slate-500"}>
+                              {new Date(p.expiresAt).toLocaleDateString("ar-SA")}
+                              {expired && " ✗"}
+                            </span>
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${rs.color}`}>
+                            {rs.label}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          {p.isActive && !expired ? (
+                            <span className="flex items-center gap-1 text-xs text-emerald-600 font-medium whitespace-nowrap">
+                              <CheckCircle className="w-3.5 h-3.5" /> نشط
+                            </span>
+                          ) : expired ? (
+                            <span className="flex items-center gap-1 text-xs text-slate-400 whitespace-nowrap">
+                              <Clock className="w-3.5 h-3.5" /> منتهي
+                            </span>
+                          ) : (
+                            <span className="flex items-center gap-1 text-xs text-red-400 whitespace-nowrap">
+                              <XCircle className="w-3.5 h-3.5" /> غير نشط
                             </span>
                           )}
-                        </div>
-                        {p.upgradePrice && (
-                          <div className="text-[10px] text-slate-400">فرق السعر: {p.upgradePrice} ر.س</div>
-                        )}
-                      </td>
-                      <td className="px-5 py-3 text-xs text-slate-500">
-                        {new Date(p.purchasedAt).toLocaleDateString("ar-SA")}
-                      </td>
-                      <td className="px-5 py-3 text-xs">
-                        {p.expiresAt ? (
-                          <span className={expired ? "text-red-500" : "text-slate-500"}>
-                            {new Date(p.expiresAt).toLocaleDateString("ar-SA")}
-                            {expired && " ✗"}
-                          </span>
-                        ) : (
-                          <span className="text-slate-300">—</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${rs.color}`}>
-                          {rs.label}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3">
-                        {p.isActive && !expired ? (
-                          <span className="flex items-center gap-1 text-xs text-emerald-600 font-medium">
-                            <CheckCircle className="w-3.5 h-3.5" /> نشط
-                          </span>
-                        ) : expired ? (
-                          <span className="flex items-center gap-1 text-xs text-slate-400">
-                            <Clock className="w-3.5 h-3.5" /> منتهي
-                          </span>
-                        ) : (
-                          <span className="flex items-center gap-1 text-xs text-red-400">
-                            <XCircle className="w-3.5 h-3.5" /> غير نشط
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3">
-                        {p.receiptUrl && (
-                          <button
-                            onClick={() => setReceiptPreview(p.receiptUrl)}
-                            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 border border-blue-200 transition-colors">
-                            <Receipt className="w-3 h-3" /> عرض
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1.5">
+                            {/* عرض الإيصال */}
+                            {p.receiptUrl && (
+                              <button
+                                onClick={() => setReceiptPreview(p.receiptUrl)}
+                                title="عرض الإيصال"
+                                className="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200 transition-colors">
+                                <Receipt className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            {/* قبول */}
+                            <button
+                              disabled={p.receiptStatus === "approved"}
+                              onClick={() => { setActionId(p.id); setActionType("approve"); }}
+                              title="قبول الإيصال وتفعيل العضوية"
+                              className={`p-1.5 rounded-lg border transition-colors ${
+                                p.receiptStatus === "approved"
+                                  ? "bg-emerald-50 text-emerald-300 border-emerald-100 cursor-not-allowed opacity-50"
+                                  : "bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border-emerald-200"
+                              }`}>
+                              <CheckCheck className="w-3.5 h-3.5" />
+                            </button>
+                            {/* رفض */}
+                            <button
+                              disabled={p.receiptStatus === "rejected"}
+                              onClick={() => { setActionId(p.id); setActionType("reject"); }}
+                              title="رفض الإيصال"
+                              className={`p-1.5 rounded-lg border transition-colors ${
+                                p.receiptStatus === "rejected"
+                                  ? "bg-red-50 text-red-300 border-red-100 cursor-not-allowed opacity-50"
+                                  : "bg-red-50 text-red-500 hover:bg-red-100 border-red-200"
+                              }`}>
+                              <Ban className="w-3.5 h-3.5" />
+                            </button>
+                            {/* تغيير تاريخ الانتهاء */}
+                            <button
+                              onClick={() => openExpiryDialog(p)}
+                              title="تغيير تاريخ الانتهاء"
+                              className="p-1.5 rounded-lg bg-violet-50 text-violet-600 hover:bg-violet-100 border border-violet-200 transition-colors">
+                              <CalendarDays className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
           {!loading && filtered.length > 0 && (
             <div className="px-5 py-3 border-t border-slate-100 text-xs text-slate-400 text-left">
@@ -310,10 +416,79 @@ export default function MemberPayments() {
         </div>
       </div>
 
-      {/* receipt modal */}
+      {/* ── Receipt Modal ── */}
       {receiptPreview && (
         <ReceiptModal url={receiptPreview} onClose={() => setReceiptPreview(null)} />
       )}
+
+      {/* ── Approve / Reject Confirm Dialog ── */}
+      <AlertDialog open={!!actionId} onOpenChange={open => { if (!open) { setActionId(null); setActionType(null); } }}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className={actionType === "approve" ? "text-emerald-700" : "text-red-600"}>
+              {actionType === "approve" ? "✅ تأكيد القبول" : "🚫 تأكيد الرفض"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {actionType === "approve"
+                ? "سيتم قبول الإيصال وتفعيل العضوية تلقائياً. هل أنت متأكد؟"
+                : "سيتم رفض الإيصال وتعطيل العضوية. هل أنت متأكد؟"}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row-reverse gap-2">
+            <AlertDialogCancel disabled={actionSaving}>إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={actionSaving}
+              onClick={handleAction}
+              className={actionType === "approve"
+                ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                : "bg-red-600 hover:bg-red-700 text-white"}>
+              {actionSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : actionType === "approve" ? "قبول" : "رفض"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* ── Change Expiry Dialog ── */}
+      <Dialog open={!!expiryTarget} onOpenChange={open => { if (!open) setExpiryTarget(null); }}>
+        <DialogContent dir="rtl" className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-[#0B2447]">
+              <CalendarDays className="w-5 h-5 text-[#19A7CE]" />
+              تغيير تاريخ انتهاء العضوية
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            {expiryTarget && (
+              <p className="text-sm text-slate-500">
+                العضو: <span className="font-semibold text-slate-700">{expiryTarget.studentName}</span>
+                {" — "}
+                <span className="text-[#19A7CE]">{expiryTarget.packageName}</span>
+              </p>
+            )}
+            <div className="space-y-1.5">
+              <Label className="text-slate-700 text-sm">تاريخ الانتهاء الجديد</Label>
+              <Input
+                type="date"
+                value={newExpiry}
+                onChange={e => setNewExpiry(e.target.value)}
+                className="text-sm"
+              />
+              <p className="text-[11px] text-slate-400">اتركه فارغاً لإزالة تاريخ الانتهاء (عضوية مفتوحة)</p>
+            </div>
+          </div>
+          <DialogFooter className="flex-row-reverse gap-2">
+            <Button variant="outline" onClick={() => setExpiryTarget(null)} disabled={expirySaving}>
+              إلغاء
+            </Button>
+            <Button
+              onClick={handleSaveExpiry}
+              disabled={expirySaving}
+              className="bg-[#0B2447] hover:bg-[#19A7CE] text-white">
+              {expirySaving ? <Loader2 className="w-4 h-4 animate-spin" /> : "حفظ التاريخ"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AdminLayout>
   );
 }

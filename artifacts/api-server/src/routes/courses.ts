@@ -444,17 +444,22 @@ router.patch("/member-memberships/:id", async (req, res): Promise<void> => {
     totalSessions:     z.number().int().min(0).optional(),
     isActive:          z.boolean().optional(),
     adminNotes:        z.string().nullable().optional(),
+    receiptStatus:     z.enum(["none", "pending_review", "approved", "rejected"]).optional(),
   });
   const parsed = Body.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
 
-  const { expiresAt, remainingSessions, totalSessions, isActive, adminNotes } = parsed.data;
+  const { expiresAt, remainingSessions, totalSessions, isActive, adminNotes, receiptStatus } = parsed.data;
   const updates: Record<string, unknown> = {};
   if (expiresAt !== undefined)         updates.expiresAt         = expiresAt ? new Date(expiresAt) : null;
   if (remainingSessions !== undefined) updates.remainingSessions = remainingSessions;
   if (totalSessions !== undefined)     updates.totalSessions     = totalSessions;
   if (isActive !== undefined)          updates.isActive          = isActive;
   if (adminNotes !== undefined)        updates.adminNotes        = adminNotes;
+  if (receiptStatus !== undefined) {
+    updates.receiptStatus = receiptStatus;
+    if (receiptStatus === "approved") updates.isActive = true;
+  }
 
   if (Object.keys(updates).length === 0) { res.status(400).json({ error: "No fields to update" }); return; }
 
